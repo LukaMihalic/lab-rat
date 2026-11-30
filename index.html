@@ -1699,18 +1699,9 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <h2>Gel casting</h2>
       <div class="seg" id="c-mode" style="grid-template-columns:1fr 1fr"><button data-v="hand" aria-pressed="true">Hand-cast</button><button data-v="kit" aria-pressed="false">Bio-Rad FastCast kit</button></div>
       <div class="grid3">
-        <label class="f">Plates / thickness<select id="c-th"><option value="0.75">0.75 mm (mini)</option><option value="1.0" selected>1.0 mm (mini)</option><option value="1.5">1.5 mm (mini)</option><option value="crit">1.0 mm Criterion</option></select></label>
+        <label class="f">Plates / thickness<select id="c-th"><option value="0.75">0.75 mm (mini)</option><option value="1.0" selected>1.0 mm (mini)</option><option value="1.5">1.5 mm (mini)</option><option value="mpc">1.0 mm Mini-PROTEAN empty cassette</option><option value="crit">1.0 mm Criterion</option></select></label>
         <label class="f">Number of gels<input id="c-n" type="text" inputmode="numeric" value="2"></label>
         <label class="f" id="c-kitpct-w" hidden>Kit percentage<select id="c-kitpct"><option>7.5</option><option selected>10</option><option>12</option></select></label>
-      </div>
-      <div id="c-kitbox" hidden style="display:flex;flex-direction:column;gap:10px">
-        <div class="seg" id="c-kitsrc" style="grid-template-columns:1fr 1fr"><button data-v="mine" aria-pressed="true">My lab recipe</button><button data-v="biorad" aria-pressed="false">Bio-Rad manual</button></div>
-        <div id="c-kitmine" class="pledit" style="gap:8px">
-          <div class="note" style="font-weight:600;color:var(--ink)">Per 1 gel · edit to match your lab, it's remembered</div>
-          <div class="grid3"><label class="f">Resolver A and B (mL each)<input id="km-r" type="text" inputmode="decimal"></label><label class="f">10% APS (µL)<input id="km-ra" type="text" inputmode="decimal"></label><label class="f">TEMED (µL)<input id="km-rt" type="text" inputmode="decimal"></label></div>
-          <div class="grid3"><label class="f">Stacker A and B (mL each)<input id="km-s" type="text" inputmode="decimal"></label><label class="f">10% APS (µL)<input id="km-sa" type="text" inputmode="decimal"></label><label class="f">TEMED (µL)<input id="km-st" type="text" inputmode="decimal"></label></div>
-          <div class="row" style="justify-content:space-between"><span class="note">Leave stacker at 0 if you don't cast one.</span><button class="btn sm ghost" id="km-reset" type="button">Reset to 6 mL · 70 µL · 6 µL</button></div>
-        </div>
       </div>
       <div id="c-hand">
         <div class="grid2">
@@ -3798,18 +3789,15 @@ const BUFFERS={
   bsa:{n:"5% BSA in TBST",r:[["BSA",50,"g"]],note:"Sprinkle on the surface and let it dissolve without vigorous mixing. For antibody solutions you can add 0.02% NaN₃."},
   lae:{n:"4× Laemmli buffer",r:[["1 M Tris-HCl pH 6.8",250,"mL"],["SDS",80,"g"],["Glycerol",400,"mL"],["Bromophenol blue",0.4,"g"]],note:"Before use add β-mercaptoethanol to 10% (or DTT to 200 mM) in the 4× buffer."}
 };
-function fmtAmt(v,u){if(u==="tab"){const r=Math.abs(v-Math.round(v))<0.05;return fmt(v,r?0:1)+(v>0.95&&v<1.05?" tablet":" tablets")+(r?"":` → use ${Math.ceil(v)}`)}if(u==="g"&&v<1){const m=v*1000;return fmt(m,m<100?1:0)+" mg"}if(u==="mL"&&v<1)return fmt(v*1000,0)+" µL";return fmt(v,v<10?2:1)+" "+u}
-const KM_DEF={r:6,ra:70,rt:6,s:1,sa:10,st:2};
-function kmGet(){return Object.assign({},KM_DEF,lsGet("bb.kitmine",{})||{})}
-function kmFill(){const m=kmGet();[["r","km-r"],["ra","km-ra"],["rt","km-rt"],["s","km-s"],["sa","km-sa"],["st","km-st"]].forEach(([k,id])=>{const i=$("#"+id);if(document.activeElement!==i)i.value=String(m[k])})}
+function fmtAmt(v,u){if(u==="tab"){const r=Math.abs(v-Math.round(v))<0.05;return fmt(v,r?0:1)+(v>0.95&&v<1.05?" tablet":" tablets")+(r?"":` → use ${Math.ceil(v)}`)}if(u==="g"&&v<1){const m=v*1000;return fmt(m,m<100?1:0)+" mg"}if(u==="mL"&&v<1){const m=v*1000;return fmt(m,m<10&&Math.abs(m-Math.round(m))>0.01?1:0)+" µL"}return fmt(v,v<10?2:1)+" "+u}
 function calc(){
   const mode=$("#c-mode button[aria-pressed=true]").dataset.v,n=Math.max(1,parseInt($("#c-n").value)||1),th=$("#c-th").value;
-  $("#c-hand").hidden=mode!=="hand";$("#c-kitpct-w").hidden=mode!=="kit";$("#c-kitbox").hidden=mode!=="kit";const ksrc=lsGet("bb.kitsrc","mine")==="biorad"?"biorad":"mine";$$("#c-kitsrc button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===ksrc)));$("#c-kitmine").hidden=ksrc!=="mine";if(mode==="kit"&&ksrc==="mine")kmFill();
+  $("#c-hand").hidden=mode!=="hand";$("#c-kitpct-w").hidden=mode!=="kit";
   const box=(title,rows)=>`<div><div class="note" style="margin-bottom:6px;font-weight:600">${title}</div><div class="res">${rows.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join("")}</div></div>`;
-  if(mode==="kit"){const m=kmGet();const K=ksrc==="mine"?[+m.r||0,+m.rt||0,+m.ra||0,+m.s||0,+m.st||0,+m.sa||0]:{"0.75":[2,2,10,1,2,10],"1.0":[3,2,10,1,2,10],"1.5":[4,3,15,1.5,3,15],"crit":[6,6,60,1.5,3,15]}[th];const kp=$("#c-kitpct").value;
+  if(mode==="kit"){const K={"0.75":[2,2,20,1,2,10],"1.0":[3,3,30,1,2,10],"1.5":[4,4,40,1.5,3,15],"mpc":[3.5,3.5,35,1,2,10],"crit":[6,6,60,1.5,3,15]}[th];const kp=$("#c-kitpct").value;
     $("#c-gelout").innerHTML=box(`${kp}% resolving · ${fmt(2*K[0]*n,1)} mL`,[["Resolver A",fmtAmt(K[0]*n,"mL")],["Resolver B",fmtAmt(K[0]*n,"mL")],["10% APS",fmtAmt(K[2]*n/1000,"mL")],["TEMED",fmtAmt(K[1]*n/1000,"mL")]])+(K[3]>0?
       box(`Stacking · ${fmt(2*K[3]*n,1)} mL`,[["Stacker A",fmtAmt(K[3]*n,"mL")],["Stacker B",fmtAmt(K[3]*n,"mL")],["10% APS",fmtAmt(K[5]*n/1000,"mL")],["TEMED",fmtAmt(K[4]*n/1000,"mL")]]):"");
-    $("#c-gelnote").textContent=ksrc==="mine"?`Your lab recipe × ${n} gel${n>1?"s":""}. Cast right after adding APS and TEMED. Change the per-gel amounts above if your recipe changes.`:"Volumes from the Bio-Rad TGX FastCast manual. Cast right after adding APS and TEMED and insert the comb within 8–9 min; don't cast more than 10 mini gels at once. Let it polymerize 30–45 min.";}
+    $("#c-gelnote").textContent="Volumes from Bio-Rad's TGX / TGX Stain-Free FastCast recipe calculator (bulletin 6496), for the gel format you picked above. Cast right after adding APS and TEMED and insert the comb within 8–9 min; don't cast more than 10 mini gels at once. Let it polymerize 30–45 min.";}
   else{const pct=num($("#c-pct").value),sp=num($("#c-spct").value),V=num($("#c-vol").value)*n,sv=num($("#c-svol").value)*n;
     if(V>0&&pct>0&&pct<=30){const acr=V*pct/30,tris=V/4,sds=V*.01,aps=V*.01,tem=V*.0004,w=V-acr-tris-sds-aps-tem;
       let h=box(`${fmt(pct,pct%1?1:0)}% resolving · ${fmt(V,1)} mL`,[["dH₂O",fmtAmt(w,"mL")],["30% acrylamide/bis",fmtAmt(acr,"mL")],["1.5 M Tris pH 8.8",fmtAmt(tris,"mL")],["10% SDS",fmtAmt(sds,"mL")],["10% APS",fmtAmt(aps,"mL")],["TEMED",fmtAmt(tem,"mL")]]);
@@ -5820,10 +5808,9 @@ $$(".card.collapsible").forEach(card=>{const k=card.dataset.ck,h=card.querySelec
   b.addEventListener("click",e=>{e.stopPropagation();collapsedSet.has(k)?collapsedSet.delete(k):collapsedSet.add(k);lsSet("bb.collapsed",[...collapsedSet]);upd()});
   h.appendChild(b);ckUpd.set(k,upd);upd()});
 $("#c-mode").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;$$("#c-mode button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));calc()});
-$("#c-kitsrc").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lsSet("bb.kitsrc",b.dataset.v);calc()});
-[["r","km-r"],["ra","km-ra"],["rt","km-rt"],["s","km-s"],["sa","km-sa"],["st","km-st"]].forEach(([k,id])=>$("#"+id).addEventListener("input",()=>{const v=parseFloat(String($("#"+id).value).replace(",","."));const m=kmGet();m[k]=isFinite(v)&&v>=0?v:0;lsSet("bb.kitmine",m);calc()}));
-$("#km-reset").addEventListener("click",()=>{lsSet("bb.kitmine",Object.assign({},KM_DEF));kmFill();calc()});
-$("#c-th").addEventListener("input",()=>{const V={"0.75":[4,1.5],"1.0":[6,2],"1.5":[8,3],"crit":[12,3]}[$("#c-th").value];$("#c-vol").value=V[0];$("#c-svol").value=V[1];calc()});
+$("#c-th").addEventListener("input",()=>{const V={"0.75":[4,1.5],"1.0":[6,2],"1.5":[8,3],"mpc":[7,2],"crit":[12,3]}[$("#c-th").value];$("#c-vol").value=V[0];$("#c-svol").value=V[1];calc()});
+["#c-th","#c-n"].forEach(id=>$(id).addEventListener("input",()=>lsSet("bb.gelcalc",{th:$("#c-th").value,n:$("#c-n").value})));
+try{const g=lsGet("bb.gelcalc",null);if(g){if(g.th&&$("#c-th").querySelector(`option[value="${g.th}"]`)){$("#c-th").value=g.th;$("#c-th").dispatchEvent(new Event("input"))}if(g.n){$("#c-n").value=g.n;calc()}}}catch(e){}
 /* ---------- utilities ---------- */
 function armDelete(sel,label,fn){const b=$(sel);let t;b.addEventListener("click",()=>{
   if(b.classList.contains("armed")){clearTimeout(t);b.classList.remove("armed");b.textContent=label;fn()}
