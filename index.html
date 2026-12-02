@@ -623,6 +623,7 @@ nav.tabs button{position:relative}
 .isec .ihead{display:flex;gap:8px;align-items:center}
 .isec .ihead input{font-weight:700;font-size:15px}
 .isec .ihead .tag{flex:none}
+.ihead{flex-wrap:wrap}.ihead input{flex:1 1 9em;min-width:9em}.ihead .ititle{flex:1 1 auto;min-width:0}
 .drop{border:1.5px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--muted);font-size:13.5px;cursor:text;outline:none;min-height:54px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center}
 .drop:focus,.drop.over{border-color:var(--accent);color:var(--ink);background:var(--accent-soft)}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
@@ -5664,7 +5665,7 @@ function renderImages(){
   $("#img-list").innerHTML=L.map(sc=>isSaved(sc)?imgSavedHTML(sc):`<div class="isec${S.imgTarget===sc.id?" target":""}" data-s="${esc(sc.id)}">
     <div class="ihead"><span class="tag">${IT_L[sc.type]||"Image"}</span><input id="is-${esc(sc.id)}-t" data-k="title" type="text" value="${esc(sc.title||"")}">${(sc.type==="membrane"||sc.type==="gel")&&Spl.canOpen(sc)?`<button class="btn sm ghost" data-a="splice" type="button" title="Cut lanes from another image and put them into this one">✂ Combine</button>`:""}<button class="btn sm ghost danger" data-a="delsec">Delete</button></div>
     ${abFields(sc)}
-    <div class="thumbs">${(sc.images||[]).map(im=>{const src=imgSrc(im);const n=(im.ann||[]).length;return `<div class="thumb" data-i="${esc(im.id)}">${src?`<img src="${esc(src)}" alt="${esc(sc.title||"")}" data-a="view">`:`<span class="up">Loading…</span>`}<button class="x" data-a="delimg" aria-label="Remove image">×</button>${src?`<button class="rotb" data-a="rotate" type="button" title="Rotate / straighten" aria-label="Rotate image">⟳</button>`:""}${src?`<button class="annb" data-a="view" type="button">${n?`🏷 ${n} label${n>1?"s":""}`:"🏷 Label bands"}</button>`:""}</div>`}).join("")}${(sc.images||[]).length?`<button class="thumb addt" type="button" data-a="pick" data-drop="1" title="Add another image (or paste / drop it here)"><span>＋</span>Add image</button>`:""}</div>
+    <div class="thumbs">${(sc.images||[]).map(im=>{const src=imgSrc(im);const n=(im.ann||[]).length;return `<div class="thumb" data-i="${esc(im.id)}">${src?`<img src="${esc(src)}" alt="${esc(sc.title||"")}" data-a="view">`:`<span class="up">Loading…</span>`}<button class="x" data-a="delimg" aria-label="Remove image">×</button>${src?`<button class="rotb" data-a="rotate" type="button" title="Crop or rotate" aria-label="Crop or rotate image">✂ ⟳</button>`:""}${src?`<button class="annb" data-a="view" type="button">${n?`🏷 ${n} label${n>1?"s":""}`:"🏷 Label bands"}</button>`:""}</div>`}).join("")}${(sc.images||[]).length?`<button class="thumb addt" type="button" data-a="pick" data-drop="1" title="Add another image (or paste / drop it here)"><span>＋</span>Add image</button>`:""}</div>
     ${(sc.images||[]).length?"":`<div class="drop" tabindex="0" contenteditable="true" data-drop="1" aria-label="Paste an image here">Paste an image here (tap, then Paste · or Ctrl+V), drop a file, or<button class="btn sm" data-a="pick" contenteditable="false">Choose image…</button></div>`}
     <label class="f">Notes<textarea id="is-${esc(sc.id)}-n" data-k="notes" style="min-height:48px;font-family:var(--sans);font-size:14px" placeholder="What you see, dilution notes, stripping…">${esc(sc.notes||"")}</textarea></label>
     <div class="row isave"><button class="btn primary sm" data-a="save" type="button">Save</button></div>
@@ -5674,7 +5675,7 @@ function imgSavedHTML(sc){const id=esc(sc.id);const meta=[sc.ab1?`Primary: ${sc.
   return `<div class="isec saved" data-s="${id}">
     <div class="ihead"><span class="tag">${IT_L[sc.type]||"Image"}</span><b class="ititle">${esc(sc.title||IT_L[sc.type]||"Images")}</b><span class="note icount">${(sc.images||[]).length} image${(sc.images||[]).length===1?"":"s"}</span>${(sc.type==="membrane"||sc.type==="gel")&&Spl.canOpen(sc)?`<button class="btn sm ghost" data-a="splice" type="button" title="Cut lanes from another image and put them into this one">✂ Combine</button>`:""}<button class="btn sm ghost" data-a="edit" type="button">✎ Edit</button></div>
     ${meta.length?`<div class="imeta">${meta.map(esc).join(" · ")}</div>`:""}
-    <div class="thumbs">${(sc.images||[]).map(im=>{const src=imgSrc(im);const n=(im.ann||[]).length;return `<div class="thumb" data-i="${esc(im.id)}">${src?`<img src="${esc(src)}" alt="${esc(sc.title||"")}" data-a="view">`:`<span class="up">Loading…</span>`}${src&&n?`<button class="annb" data-a="view" type="button">🏷 ${n} label${n>1?"s":""}</button>`:""}${src?`<button class="rotb" data-a="rotate" type="button" title="Rotate / straighten" aria-label="Rotate image">⟳</button>`:""}</div>`}).join("")}</div>
+    <div class="thumbs">${(sc.images||[]).map(im=>{const src=imgSrc(im);const n=(im.ann||[]).length;return `<div class="thumb" data-i="${esc(im.id)}">${src?`<img src="${esc(src)}" alt="${esc(sc.title||"")}" data-a="view">`:`<span class="up">Loading…</span>`}${src&&n?`<button class="annb" data-a="view" type="button">🏷 ${n} label${n>1?"s":""}</button>`:""}${src?`<button class="rotb" data-a="rotate" type="button" title="Crop or rotate" aria-label="Crop or rotate image">✂ ⟳</button>`:""}</div>`}).join("")}</div>
     ${sc.notes?`<div class="inotes">${esc(sc.notes)}</div>`:""}
   </div>`}
 const AB_TYPES=["membrane","section","region","control","overview"];
@@ -5735,24 +5736,42 @@ function rotCanvas(src,deg){const {w,h}=dimsOf(src);const r=deg*Math.PI/180,c=Ma
   const cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);g.imageSmoothingQuality="high";g.translate(W/2,H/2);g.rotate(r);g.drawImage(src,-w/2,-h/2);return cv}
 function rotPt(p,w,h,deg){const r=deg*Math.PI/180,c=Math.cos(r),s=Math.sin(r);const W=Math.abs(w*c)+Math.abs(h*s),H=Math.abs(w*s)+Math.abs(h*c);const x=p.x*w-w/2,y=p.y*h-h/2;return {x:(x*c-y*s+W/2)/W,y:(x*s+y*c+H/2)/H}}
 const Rot={st:null,
-  open(secId,imgId){this.st={sec:secId,img:imgId,deg:0,src:null};let el=$("#rot");if(!el){el=document.createElement("div");el.id="rot";el.className="ann spl";document.body.appendChild(el);this.wire(el)}
+  open(secId,imgId){this.st={sec:secId,img:imgId,deg:0,src:null,crop:null,keep:false};let el=$("#rot");if(!el){el=document.createElement("div");el.id="rot";el.className="ann spl";document.body.appendChild(el);this.wire(el)}
     el.hidden=false;document.documentElement.classList.add("wl-open");this.render();Spl.load(imgSrc(this.cur().im)).then(i=>{if(this.st){this.st.src=i;this.draw()}}).catch(e=>setStatus(e.message,true))},
   cur(){const sc=secs().find(x=>x.id===this.st.sec);return {sc,im:sc&&(sc.images||[]).find(x=>x.id===this.st.img)}},
   close(){const el=$("#rot");if(el)el.hidden=true;document.documentElement.classList.remove("wl-open");this.st=null},
   render(){const el=$("#rot");const d=this.st.deg;
-    el.innerHTML=`<div class="ann-top"><div class="ann-tt"><b>Rotate image</b><small>Straighten the blot so the lanes run straight up and down.</small></div><div class="row"><button class="btn sm" data-rx="close" style="background:#0f1417;color:#fff;border-color:#33414a">Cancel</button><button class="btn sm primary" data-rx="save"${d%360?"":" disabled"}>Save</button></div></div>
-      <div class="spl-sec"><div class="nud">${ROT_BTNS}</div><div class="nud"><span class="rdeg">${fmtDeg(d)}</span><button class="btn sm" data-rx="zero">Reset</button></div>
-      <div class="splw rotw" id="rot-w"><canvas id="rot-c"></canvas><div class="rgrid"></div></div>
-      <p class="hint">The grid helps you line up the lanes. Labels you placed on this image turn with it.</p></div>`;this.draw()},
-  draw(){if(!this.st||!this.st.src)return;const c=rotCanvas(this.st.src,this.st.deg),o=$("#rot-c");if(!o)return;o.width=c.width;o.height=c.height;o.getContext("2d").drawImage(c,0,0);const s=$("#rot .rdeg");s&&(s.textContent=fmtDeg(this.st.deg));const sv=$('#rot [data-rx="save"]');sv&&(sv.disabled=!(this.st.deg%360))},
-  async save(){const {sc,im}=this.cur();if(!sc||!im||!this.st.src)return;const deg=this.st.deg;const btn=$('#rot [data-rx="save"]');btn&&(btn.disabled=true);
-    try{const c=rotCanvas(this.st.src,deg);const blob=await new Promise(ok=>c.toBlob(ok,"image/png"));const {w,h}=dimsOf(this.st.src);
-      await replaceImg(im,blob);if(Array.isArray(im.ann))im.ann=im.ann.map(a=>Object.assign({},a,rotPt(a,w,h,deg)));
-      im.rot=((im.rot||0)+deg)%360;queueSave("protocols");Spl.cache.clear();this.close();renderImages();setStatus("Image rotated")}
+    const C=this.st.crop;
+    el.innerHTML=`<div class="ann-top"><div class="ann-tt"><b>Crop and rotate</b><small>Keep only the part you need, e.g. the top half of a membrane with two gels on it.</small></div><div class="row"><button class="btn sm" data-rx="close" style="background:#0f1417;color:#fff;border-color:#33414a">Cancel</button><button class="btn sm primary" data-rx="save"${this.dirty()?"":" disabled"}>Save</button></div></div>
+      <div class="spl-sec"><h3><i>✂</i>Crop</h3><p class="hint">Drag a box over the part you want to keep. Drag again to redo it.</p>
+      <div class="nud"><button class="btn sm" data-rx="top">Top half</button><button class="btn sm" data-rx="bottom">Bottom half</button><button class="btn sm" data-rx="nocrop"${C?"":" disabled"}>No crop</button></div>
+      <div class="splw rotw" id="rot-w"><canvas id="rot-c"></canvas><div class="rgrid"></div>${C?`<div class="rect cut" style="${Spl.rs(C)}"></div>`:""}</div>
+      <label class="chk" style="align-self:center;color:#fff;border-color:#33414a"><input type="checkbox" id="rot-keep"${this.st.keep?" checked":""}> Keep the uncropped original as well</label></div>
+      <div class="spl-sec"><h3><i>⟳</i>Rotate</h3><div class="nud">${ROT_BTNS}</div><div class="nud"><span class="rdeg">${fmtDeg(d)}</span><button class="btn sm" data-rx="zero">Reset</button></div>
+      <p class="hint">The grid helps you line up the lanes. Rotating clears the crop box. Labels you placed on this image move with it.</p></div>`;this.draw()},
+  dirty(){return !!(this.st&&(this.st.deg%360||this.st.crop))},
+  out(){const r=rotCanvas(this.st.src,this.st.deg),C=this.st.crop;if(!C)return r;const {w,h}=dimsOf(r);const x=Math.round(C.x0*w),y=Math.round(C.y0*h),cw=Math.max(1,Math.round((C.x1-C.x0)*w)),ch=Math.max(1,Math.round((C.y1-C.y0)*h));
+    const c=document.createElement("canvas");c.width=cw;c.height=ch;c.getContext("2d").drawImage(r,x,y,cw,ch,0,0,cw,ch);return c},
+  draw(){if(!this.st||!this.st.src)return;const c=rotCanvas(this.st.src,this.st.deg),o=$("#rot-c");if(!o)return;o.width=c.width;o.height=c.height;o.getContext("2d").drawImage(c,0,0);const s=$("#rot .rdeg");s&&(s.textContent=fmtDeg(this.st.deg));const sv=$('#rot [data-rx="save"]');sv&&(sv.disabled=!this.dirty())},
+  async save(){const {sc,im}=this.cur();if(!sc||!im||!this.st.src||!this.dirty())return;const deg=this.st.deg;const btn=$('#rot [data-rx="save"]');btn&&(btn.disabled=true);
+    try{const C=this.st.crop;const c=this.out();const blob=await new Promise(ok=>c.toBlob(ok,"image/png"));const {w,h}=dimsOf(this.st.src);
+      if(this.st.keep&&C){const orig=Object.assign({},im,{id:uid(),name:(im.name||"image")+" (original)",ann:(im.ann||[]).map(a=>Object.assign({},a))});
+        if(im.asset){const A=await getAssets();if(A){const ob=await (await fetch(imgSrc(im))).blob();orig.asset=(await A.upload(ob,{type:ob.type||"image/png"})).id}}else if(Store.data.imgdata[im.id])Store.save("imgdata",{id:orig.id,data:Store.data.imgdata[im.id].data});
+        const k=sc.images.indexOf(im);sc.images.splice(k+1,0,orig)}
+      await replaceImg(im,blob);
+      if(Array.isArray(im.ann))im.ann=im.ann.map(a=>Object.assign({},a,rotPt(a,w,h,deg))).map(a=>C?Object.assign(a,{x:(a.x-C.x0)/(C.x1-C.x0),y:(a.y-C.y0)/(C.y1-C.y0)}):a).filter(a=>a.x>=0&&a.x<=1&&a.y>=0&&a.y<=1);
+      if(deg)im.rot=((im.rot||0)+deg)%360;if(C)im.cropped=true;queueSave("protocols");Spl.cache.clear();this.close();renderImages();setStatus(C&&deg?"Image cropped and rotated":C?"Image cropped":"Image rotated")}
     catch(e){setStatus("Couldn't rotate: "+(e.message||e),true);btn&&(btn.disabled=false)}},
-  wire(el){el.addEventListener("click",e=>{if(!this.st)return;const b=e.target.closest("[data-rx],[data-ro]");if(!b)return;
-    if(b.dataset.ro){this.st.deg=Math.round((this.st.deg+parseFloat(b.dataset.ro.split(":")[1]))*10)/10;if(this.st.deg>180)this.st.deg-=360;if(this.st.deg<=-180)this.st.deg+=360;this.draw();return}
-    const a=b.dataset.rx;if(a==="close")this.close();else if(a==="save")this.save();else if(a==="zero"){this.st.deg=0;this.draw()}});
+  wire(el){let drag=null;const pos=(w,e)=>{const r=w.getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}};
+    el.addEventListener("pointerdown",e=>{const w=e.target.closest("#rot-w");if(!w||!this.st)return;e.preventDefault();drag={p:pos(w,e)};try{w.setPointerCapture(e.pointerId)}catch(er){}});
+    el.addEventListener("pointermove",e=>{if(!drag)return;const w=$("#rot-w");if(!w)return;const p=pos(w,e);drag.r={x0:drag.p.x,y0:drag.p.y,x1:p.x,y1:p.y};let box=w.querySelector(".rect");if(!box){box=document.createElement("div");box.className="rect cut";w.appendChild(box)}box.setAttribute("style",Spl.rs(drag.r))});
+    const up=()=>{if(!drag)return;const r=drag.r;drag=null;if(!r||Math.abs(r.x1-r.x0)<.02||Math.abs(r.y1-r.y0)<.02)return;this.st.crop=Spl.norm(r);this.render()};
+    el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+    el.addEventListener("change",e=>{if(e.target.id==="rot-keep"&&this.st)this.st.keep=e.target.checked});
+    el.addEventListener("click",e=>{if(!this.st)return;const b=e.target.closest("[data-rx],[data-ro]");if(!b)return;
+    if(b.dataset.ro){this.st.deg=Math.round((this.st.deg+parseFloat(b.dataset.ro.split(":")[1]))*10)/10;if(this.st.deg>180)this.st.deg-=360;if(this.st.deg<=-180)this.st.deg+=360;if(this.st.crop){this.st.crop=null;this.render()}else this.draw();return}
+    const a=b.dataset.rx;if(a==="close")this.close();else if(a==="save")this.save();else if(a==="zero"){this.st.deg=0;this.st.crop=null;this.render()}
+    else if(a==="top"){this.st.crop={x0:0,y0:0,x1:1,y1:.5};this.render()}else if(a==="bottom"){this.st.crop={x0:0,y0:.5,x1:1,y1:1};this.render()}else if(a==="nocrop"){this.st.crop=null;this.render()}});
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#rot")&&!$("#rot").hidden)this.close()})}
 };
 const ROT_BTNS=`<button class="btn sm" data-ro="x:-90" title="90° left">⟲ 90°</button><button class="btn sm" data-ro="x:-1">↺ 1°</button><button class="btn sm" data-ro="x:-0.2">↺ 0.2°</button><button class="btn sm" data-ro="x:0.2">↻ 0.2°</button><button class="btn sm" data-ro="x:1">↻ 1°</button><button class="btn sm" data-ro="x:90" title="90° right">⟳ 90°</button>`;
