@@ -1055,6 +1055,10 @@ html.oncal #cal-btn{background:var(--accent);border-color:var(--accent);color:va
 .spl canvas{max-width:900px;width:100%;margin:0 auto;display:block;background:#fff;border-radius:4px}
 .spl .nud{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .spl .nud .btn{background:#0f1417;color:#fff;border-color:#33414a}
+.splw canvas{width:100%;display:block;pointer-events:none;background:#fff}
+.spl .rdeg{font:600 15px var(--mono);color:#fff;min-width:4.5em;text-align:center;align-self:center}
+.rotw .rgrid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,210,77,.55) 1px,transparent 1px),linear-gradient(rgba(255,210,77,.35) 1px,transparent 1px);background-size:8% 100%,100% 12%}
+.thumb .rotb{position:absolute;top:4px;left:4px;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:6px;padding:2px 7px;font-size:14px;cursor:pointer}
 .spl .warnline{font-size:12.5px;color:#F0C674;margin:0}
 
 .ann-stage{flex:1;min-height:0;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:56px 64px 12px 40px}
@@ -5660,7 +5664,7 @@ function renderImages(){
   $("#img-list").innerHTML=L.map(sc=>isSaved(sc)?imgSavedHTML(sc):`<div class="isec${S.imgTarget===sc.id?" target":""}" data-s="${esc(sc.id)}">
     <div class="ihead"><span class="tag">${IT_L[sc.type]||"Image"}</span><input id="is-${esc(sc.id)}-t" data-k="title" type="text" value="${esc(sc.title||"")}">${(sc.type==="membrane"||sc.type==="gel")&&Spl.canOpen(sc)?`<button class="btn sm ghost" data-a="splice" type="button" title="Cut lanes from another image and put them into this one">✂ Combine</button>`:""}<button class="btn sm ghost danger" data-a="delsec">Delete</button></div>
     ${abFields(sc)}
-    <div class="thumbs">${(sc.images||[]).map(im=>{const src=imgSrc(im);const n=(im.ann||[]).length;return `<div class="thumb" data-i="${esc(im.id)}">${src?`<img src="${esc(src)}" alt="${esc(sc.title||"")}" data-a="view">`:`<span class="up">Loading…</span>`}<button class="x" data-a="delimg" aria-label="Remove image">×</button>${src?`<button class="annb" data-a="view" type="button">${n?`🏷 ${n} label${n>1?"s":""}`:"🏷 Label bands"}</button>`:""}</div>`}).join("")}${(sc.images||[]).length?`<button class="thumb addt" type="button" data-a="pick" data-drop="1" title="Add another image (or paste / drop it here)"><span>＋</span>Add image</button>`:""}</div>
+    <div class="thumbs">${(sc.images||[]).map(im=>{const src=imgSrc(im);const n=(im.ann||[]).length;return `<div class="thumb" data-i="${esc(im.id)}">${src?`<img src="${esc(src)}" alt="${esc(sc.title||"")}" data-a="view">`:`<span class="up">Loading…</span>`}<button class="x" data-a="delimg" aria-label="Remove image">×</button>${src?`<button class="rotb" data-a="rotate" type="button" title="Rotate / straighten" aria-label="Rotate image">⟳</button>`:""}${src?`<button class="annb" data-a="view" type="button">${n?`🏷 ${n} label${n>1?"s":""}`:"🏷 Label bands"}</button>`:""}</div>`}).join("")}${(sc.images||[]).length?`<button class="thumb addt" type="button" data-a="pick" data-drop="1" title="Add another image (or paste / drop it here)"><span>＋</span>Add image</button>`:""}</div>
     ${(sc.images||[]).length?"":`<div class="drop" tabindex="0" contenteditable="true" data-drop="1" aria-label="Paste an image here">Paste an image here (tap, then Paste · or Ctrl+V), drop a file, or<button class="btn sm" data-a="pick" contenteditable="false">Choose image…</button></div>`}
     <label class="f">Notes<textarea id="is-${esc(sc.id)}-n" data-k="notes" style="min-height:48px;font-family:var(--sans);font-size:14px" placeholder="What you see, dilution notes, stripping…">${esc(sc.notes||"")}</textarea></label>
     <div class="row isave"><button class="btn primary sm" data-a="save" type="button">Save</button></div>
@@ -5670,7 +5674,7 @@ function imgSavedHTML(sc){const id=esc(sc.id);const meta=[sc.ab1?`Primary: ${sc.
   return `<div class="isec saved" data-s="${id}">
     <div class="ihead"><span class="tag">${IT_L[sc.type]||"Image"}</span><b class="ititle">${esc(sc.title||IT_L[sc.type]||"Images")}</b><span class="note icount">${(sc.images||[]).length} image${(sc.images||[]).length===1?"":"s"}</span>${(sc.type==="membrane"||sc.type==="gel")&&Spl.canOpen(sc)?`<button class="btn sm ghost" data-a="splice" type="button" title="Cut lanes from another image and put them into this one">✂ Combine</button>`:""}<button class="btn sm ghost" data-a="edit" type="button">✎ Edit</button></div>
     ${meta.length?`<div class="imeta">${meta.map(esc).join(" · ")}</div>`:""}
-    <div class="thumbs">${(sc.images||[]).map(im=>{const src=imgSrc(im);const n=(im.ann||[]).length;return `<div class="thumb" data-i="${esc(im.id)}">${src?`<img src="${esc(src)}" alt="${esc(sc.title||"")}" data-a="view">`:`<span class="up">Loading…</span>`}${src&&n?`<button class="annb" data-a="view" type="button">🏷 ${n} label${n>1?"s":""}</button>`:""}</div>`}).join("")}</div>
+    <div class="thumbs">${(sc.images||[]).map(im=>{const src=imgSrc(im);const n=(im.ann||[]).length;return `<div class="thumb" data-i="${esc(im.id)}">${src?`<img src="${esc(src)}" alt="${esc(sc.title||"")}" data-a="view">`:`<span class="up">Loading…</span>`}${src&&n?`<button class="annb" data-a="view" type="button">🏷 ${n} label${n>1?"s":""}</button>`:""}${src?`<button class="rotb" data-a="rotate" type="button" title="Rotate / straighten" aria-label="Rotate image">⟳</button>`:""}</div>`}).join("")}</div>
     ${sc.notes?`<div class="inotes">${esc(sc.notes)}</div>`:""}
   </div>`}
 const AB_TYPES=["membrane","section","region","control","overview"];
@@ -5708,6 +5712,7 @@ $("#img-list").addEventListener("click",async e=>{const c=e.target.closest("[dat
   else if(a==="save"){sc.saved=true;if(S.imgTarget===sc.id)S.imgTarget=null;queueSave("protocols");renderImages();setStatus(`${sc.title||"Images"} saved`);const el=document.querySelector(`.isec[data-s="${CSS.escape(sc.id)}"]`);el&&el.scrollIntoView({block:"nearest",behavior:"smooth"})}
   else if(a==="edit"){sc.saved=false;S.imgTarget=sc.id;queueSave("protocols");renderImages();const el=document.querySelector(`.isec[data-s="${CSS.escape(sc.id)}"]`);if(el){const t=el.querySelector("textarea");t&&t.focus({preventScroll:true})}}
   else if(a==="splice"){Spl.open(sc.id)}
+  else if(a==="rotate"){Rot.open(sc.id,b.closest("[data-i]").dataset.i)}
   else if(a==="view"){const id=b.closest("[data-i]").dataset.i;Ann.open(sc.id,id)}
   else if(a==="delimg"){if(!b.classList.contains("armed")){b.classList.add("armed");b.textContent="Delete?";setTimeout(()=>{b.classList.remove("armed");b.textContent="×"},3000);return}
     const id=b.closest("[data-i]").dataset.i;const im=(sc.images||[]).find(x=>x.id===id);sc.images=(sc.images||[]).filter(x=>x.id!==id);queueSave("protocols");renderImages();
@@ -5725,15 +5730,48 @@ $("#img-list").addEventListener("dragleave",e=>{const d=e.target.closest("[data-
 $("#img-list").addEventListener("drop",e=>{const d=e.target.closest("[data-drop]");if(!d)return;e.preventDefault();d.classList.remove("over");addImages(d.closest("[data-s]").dataset.s,e.dataTransfer.files)});
 $("#img-vclose").addEventListener("click",()=>{$("#img-viewer").hidden=true});$("#img-viewer").addEventListener("click",e=>{if(e.target.id==="img-viewer"||e.target.id==="img-view")$("#img-viewer").hidden=true});
 
+function dimsOf(x){return {w:x.naturalWidth||x.width,h:x.naturalHeight||x.height}}
+function rotCanvas(src,deg){const {w,h}=dimsOf(src);const r=deg*Math.PI/180,c=Math.abs(Math.cos(r)),s=Math.abs(Math.sin(r));const W=Math.round(w*c+h*s),H=Math.round(w*s+h*c);
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);g.imageSmoothingQuality="high";g.translate(W/2,H/2);g.rotate(r);g.drawImage(src,-w/2,-h/2);return cv}
+function rotPt(p,w,h,deg){const r=deg*Math.PI/180,c=Math.cos(r),s=Math.sin(r);const W=Math.abs(w*c)+Math.abs(h*s),H=Math.abs(w*s)+Math.abs(h*c);const x=p.x*w-w/2,y=p.y*h-h/2;return {x:(x*c-y*s+W/2)/W,y:(x*s+y*c+H/2)/H}}
+const Rot={st:null,
+  open(secId,imgId){this.st={sec:secId,img:imgId,deg:0,src:null};let el=$("#rot");if(!el){el=document.createElement("div");el.id="rot";el.className="ann spl";document.body.appendChild(el);this.wire(el)}
+    el.hidden=false;document.documentElement.classList.add("wl-open");this.render();Spl.load(imgSrc(this.cur().im)).then(i=>{if(this.st){this.st.src=i;this.draw()}}).catch(e=>setStatus(e.message,true))},
+  cur(){const sc=secs().find(x=>x.id===this.st.sec);return {sc,im:sc&&(sc.images||[]).find(x=>x.id===this.st.img)}},
+  close(){const el=$("#rot");if(el)el.hidden=true;document.documentElement.classList.remove("wl-open");this.st=null},
+  render(){const el=$("#rot");const d=this.st.deg;
+    el.innerHTML=`<div class="ann-top"><div class="ann-tt"><b>Rotate image</b><small>Straighten the blot so the lanes run straight up and down.</small></div><div class="row"><button class="btn sm" data-rx="close" style="background:#0f1417;color:#fff;border-color:#33414a">Cancel</button><button class="btn sm primary" data-rx="save"${d%360?"":" disabled"}>Save</button></div></div>
+      <div class="spl-sec"><div class="nud">${ROT_BTNS}</div><div class="nud"><span class="rdeg">${fmtDeg(d)}</span><button class="btn sm" data-rx="zero">Reset</button></div>
+      <div class="splw rotw" id="rot-w"><canvas id="rot-c"></canvas><div class="rgrid"></div></div>
+      <p class="hint">The grid helps you line up the lanes. Labels you placed on this image turn with it.</p></div>`;this.draw()},
+  draw(){if(!this.st||!this.st.src)return;const c=rotCanvas(this.st.src,this.st.deg),o=$("#rot-c");if(!o)return;o.width=c.width;o.height=c.height;o.getContext("2d").drawImage(c,0,0);const s=$("#rot .rdeg");s&&(s.textContent=fmtDeg(this.st.deg));const sv=$('#rot [data-rx="save"]');sv&&(sv.disabled=!(this.st.deg%360))},
+  async save(){const {sc,im}=this.cur();if(!sc||!im||!this.st.src)return;const deg=this.st.deg;const btn=$('#rot [data-rx="save"]');btn&&(btn.disabled=true);
+    try{const c=rotCanvas(this.st.src,deg);const blob=await new Promise(ok=>c.toBlob(ok,"image/png"));const {w,h}=dimsOf(this.st.src);
+      await replaceImg(im,blob);if(Array.isArray(im.ann))im.ann=im.ann.map(a=>Object.assign({},a,rotPt(a,w,h,deg)));
+      im.rot=((im.rot||0)+deg)%360;queueSave("protocols");Spl.cache.clear();this.close();renderImages();setStatus("Image rotated")}
+    catch(e){setStatus("Couldn't rotate: "+(e.message||e),true);btn&&(btn.disabled=false)}},
+  wire(el){el.addEventListener("click",e=>{if(!this.st)return;const b=e.target.closest("[data-rx],[data-ro]");if(!b)return;
+    if(b.dataset.ro){this.st.deg=Math.round((this.st.deg+parseFloat(b.dataset.ro.split(":")[1]))*10)/10;if(this.st.deg>180)this.st.deg-=360;if(this.st.deg<=-180)this.st.deg+=360;this.draw();return}
+    const a=b.dataset.rx;if(a==="close")this.close();else if(a==="save")this.save();else if(a==="zero"){this.st.deg=0;this.draw()}});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#rot")&&!$("#rot").hidden)this.close()})}
+};
+const ROT_BTNS=`<button class="btn sm" data-ro="x:-90" title="90° left">⟲ 90°</button><button class="btn sm" data-ro="x:-1">↺ 1°</button><button class="btn sm" data-ro="x:-0.2">↺ 0.2°</button><button class="btn sm" data-ro="x:0.2">↻ 0.2°</button><button class="btn sm" data-ro="x:1">↻ 1°</button><button class="btn sm" data-ro="x:90" title="90° right">⟳ 90°</button>`;
+function fmtDeg(d){return (d>0?"+":"")+(Math.round(d*10)/10).toString().replace(/\.0$/,"")+"°"}
+async function replaceImg(im,blob){const A=await getAssets();
+  if(A){const res=await A.upload(blob,{type:"image/png"});const old=im.asset;im.asset=res.id;if(old){try{await A.delete(old)}catch(e){}}}
+  else{const d=await compressToDataURL(blob,230*1024);Store.save("imgdata",{id:im.id,data:d})}}
 /* ================= COMBINE LANES (splice) ================= */
 const Spl={st:null,cache:new Map(),
   allImgs(){const out=[];secs().forEach(sc=>(sc.images||[]).forEach((im,i)=>{if(imgSrc(im))out.push({sec:sc.id,img:im.id,label:`${sc.title||IT_L[sc.type]||"Image"}${(sc.images||[]).length>1?" · "+(i+1):""}`})}));return out},
   canOpen(sc){return (sc.images||[]).some(im=>imgSrc(im))&&this.allImgs().length>=2},
   find(r){const sc=secs().find(x=>x.id===r.sec);const im=sc&&(sc.images||[]).find(x=>x.id===r.img);return {sc,im}},
+  async rot(ref,deg){const im=await this.load(imgSrc(this.find(ref).im));return deg?rotCanvas(im,deg):im},
+  rbar(k,deg){return `<div class="nud">${ROT_BTNS.replace(/data-ro="x:/g,`data-ro="${k}:`)}<span class="rdeg">${fmtDeg(deg)}</span></div>`},
+  async paint(){const S2=this.st;if(!S2)return;for(const [id,ref,deg] of [["spl-sc",S2.src,S2.rs],["spl-bc",S2.base,S2.rb]]){try{const c=await this.rot(ref,deg);const o=$("#"+id);if(!o)continue;const d=dimsOf(c);o.width=d.w;o.height=d.h;o.getContext("2d").drawImage(c,0,0)}catch(e){}}},
   load(src){if(this.cache.has(src))return this.cache.get(src);const p=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("Image didn't load"));i.src=src});this.cache.set(src,p);return p},
   open(secId){const A=this.allImgs();const sc=secs().find(x=>x.id===secId);if(!sc)return;const base=A.find(r=>r.sec===secId);if(!base)return;
     const src=A.find(r=>r.sec!==secId)||A.find(r=>r.img!==base.img);
-    this.st={base,src,mode:"replace",s:null,b:null,line:"#000000"};
+    this.st={base,src,mode:"replace",s:null,b:null,line:"#000000",rs:0,rb:0};
     let el=$("#spl");if(!el){el=document.createElement("div");el.id="spl";el.className="ann spl";document.body.appendChild(el);this.wire(el)}
     el.hidden=false;document.documentElement.classList.add("wl-open");this.render()},
   close(){const el=$("#spl");if(el)el.hidden=true;document.documentElement.classList.remove("wl-open");this.st=null},
@@ -5742,20 +5780,20 @@ const Spl={st:null,cache:new Map(),
     const sSrc=imgSrc(this.find(S2.src).im||{}),bSrc=imgSrc(this.find(S2.base).im||{});const ready=S2.s&&S2.b;
     el.innerHTML=`<div class="ann-top"><div class="ann-tt"><b>Combine lanes</b><small>Cut lanes from one image and put them into another. The original stays as it is.</small></div><div class="row"><button class="btn sm" data-sx="close" style="background:#0f1417;color:#fff;border-color:#33414a">Cancel</button><button class="btn sm primary" data-sx="save"${ready?"":" disabled"}>Save as new image</button></div></div>
       <div class="spl-sec"><h3><i>1</i>Cut lanes from</h3><select id="spl-src">${opt(S2.src)}</select><p class="hint">Drag a box across the lanes you want, from above the top band to below the bottom one.</p>
-        <div class="splw" id="spl-sw"><img src="${esc(sSrc)}" alt="" draggable="false">${S2.s?`<div class="rect cut" style="${this.rs(S2.s)}"></div>`:""}</div></div>
+        ${this.rbar("s",S2.rs)}<div class="splw" id="spl-sw"><canvas id="spl-sc"></canvas>${S2.s?`<div class="rect cut" style="${this.rs(S2.s)}"></div>`:""}</div></div>
       <div class="spl-sec"><h3><i>2</i>Put them into</h3><select id="spl-base">${opt(S2.base)}</select>
         <div class="seg" style="grid-template-columns:1fr 1fr"><button data-sm="replace" aria-pressed="${S2.mode==="replace"}">Replace bad lanes</button><button data-sm="insert" aria-pressed="${S2.mode==="insert"}">Add between lanes</button></div>
         <p class="hint">${S2.mode==="replace"?"Drag across the bad lanes; they are cut out and the new ones go in their place.":"Tap between two lanes where the new ones should go."}</p>
-        <div class="splw" id="spl-bw"><img src="${esc(bSrc)}" alt="" draggable="false">${S2.b?(S2.mode==="replace"?`<div class="rect" style="${this.rs({x0:S2.b.x0,x1:S2.b.x1,y0:0,y1:1})}"></div>`:`<div class="vline" style="left:${S2.b.x*100}%"></div>`):""}</div></div>
+        ${this.rbar("b",S2.rb)}<div class="splw" id="spl-bw"><canvas id="spl-bc"></canvas>${S2.b?(S2.mode==="replace"?`<div class="rect" style="${this.rs({x0:S2.b.x0,x1:S2.b.x1,y0:0,y1:1})}"></div>`:`<div class="vline" style="left:${S2.b.x*100}%"></div>`):""}</div></div>
       <div class="spl-sec"${ready?"":" hidden"}><h3><i>3</i>Line up and check</h3><p class="hint">Bands should sit at the same height as their neighbours. If they don't, move or resize the cut piece:</p>
         <div class="nud"><button class="btn sm" data-nu="up">▲ Bands up</button><button class="btn sm" data-nu="down">▼ Bands down</button><button class="btn sm" data-nu="taller">Taller</button><button class="btn sm" data-nu="shorter">Shorter</button><button class="btn sm" data-nu="line">Line: ${S2.line==="#000000"?"black":"white"}</button></div>
         <canvas id="spl-out"></canvas>
         <p class="warnline">The splice lines stay in the saved image on purpose: journals require cut-and-joined blots to be marked, and band intensities from different membranes shouldn't be compared directly in quantification.</p></div>`;
-    if(ready)this.draw()},
+    this.paint();if(ready)this.draw()},
   rs(r){const x0=Math.min(r.x0,r.x1),x1=Math.max(r.x0,r.x1),y0=Math.min(r.y0,r.y1),y1=Math.max(r.y0,r.y1);return `left:${x0*100}%;top:${y0*100}%;width:${(x1-x0)*100}%;height:${(y1-y0)*100}%`},
   norm(r){return {x0:Math.min(r.x0,r.x1),x1:Math.max(r.x0,r.x1),y0:Math.min(r.y0,r.y1),y1:Math.max(r.y0,r.y1)}},
-  async build(){const S2=this.st;const sIm=await this.load(imgSrc(this.find(S2.src).im)),bIm=await this.load(imgSrc(this.find(S2.base).im));
-    const bw=bIm.naturalWidth,bh=bIm.naturalHeight,sw=sIm.naturalWidth,sh=sIm.naturalHeight;const s=this.norm(S2.s);
+  async build(){const S2=this.st;const sIm=await this.rot(S2.src,S2.rs),bIm=await this.rot(S2.base,S2.rb);
+    const {w:bw,h:bh}=dimsOf(bIm),{w:sw,h:sh}=dimsOf(sIm);const s=this.norm(S2.s);
     const px={x:s.x0*sw,y:s.y0*sh,w:Math.max(1,(s.x1-s.x0)*sw),h:Math.max(1,(s.y1-s.y0)*sh)};const k=bh/px.h,pw=Math.max(1,Math.round(px.w*k));
     let a,b;if(S2.mode==="replace"){a=Math.round(Math.min(S2.b.x0,S2.b.x1)*bw);b=Math.round(Math.max(S2.b.x0,S2.b.x1)*bw)}else{a=b=Math.round(S2.b.x*bw)}
     let W=a+pw+(bw-b),H=bh;const lim=4200,f=Math.min(1,lim/Math.max(W,H));const c=document.createElement("canvas");c.width=Math.round(W*f);c.height=Math.round(H*f);const g=c.getContext("2d");g.imageSmoothingQuality="high";g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);
@@ -5771,8 +5809,9 @@ const Spl={st:null,cache:new Map(),
       const bl=(this.allImgs().find(r=>this.key(r)===this.key(S2.base))||{}).label||"image",sl=(this.allImgs().find(r=>this.key(r)===this.key(S2.src))||{}).label||"image";
       const file=new File([blob],`Combined - ${bl} + ${sl}.png`,{type:"image/png"});const before=new Set((B.sc.images||[]).map(x=>x.id));
       await addImages(B.sc.id,[file]);const nim=(B.sc.images||[]).find(x=>!before.has(x.id));
-      const line=`Combined image (${new Date().toLocaleDateString("en-GB")}): lanes cut from "${sl}" ${S2.mode==="replace"?"replaced lanes in":"inserted into"} "${bl}". Splice lines marked.`;
-      if(nim){nim.comp={src:S2.src,base:S2.base,mode:S2.mode,s:this.norm(S2.s),b:S2.b,at:Date.now()}}
+      const rr=[S2.rs?`"${sl}" rotated ${fmtDeg(S2.rs)}`:"",S2.rb?`"${bl}" rotated ${fmtDeg(S2.rb)}`:""].filter(Boolean).join(", ");
+      const line=`Combined image (${new Date().toLocaleDateString("en-GB")}): lanes cut from "${sl}" ${S2.mode==="replace"?"replaced lanes in":"inserted into"} "${bl}"${rr?" ("+rr+")":""}. Splice lines marked.`;
+      if(nim){nim.comp={src:S2.src,base:S2.base,mode:S2.mode,rs:S2.rs,rb:S2.rb,s:this.norm(S2.s),b:S2.b,at:Date.now()}}
       B.sc.notes=(B.sc.notes?B.sc.notes.replace(/\s+$/,"")+"\n":"")+line;queueSave("protocols");this.close();renderImages();setStatus("Combined image saved next to the original")}
     catch(e){setStatus("Couldn't save: "+(e.message||e),true);btn&&(btn.disabled=false)}},
   wire(el){let drag=null;
@@ -5788,7 +5827,8 @@ const Spl={st:null,cache:new Map(),
     el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
     el.addEventListener("change",e=>{if(!this.st)return;const A=this.allImgs();const r=A.find(x=>this.key(x)===e.target.value);if(!r)return;
       if(e.target.id==="spl-src"){this.st.src=r;this.st.s=null}else if(e.target.id==="spl-base"){this.st.base=r;this.st.b=null}this.render()});
-    el.addEventListener("click",e=>{const S2=this.st;if(!S2)return;const m=e.target.closest("[data-sm]");if(m){S2.mode=m.dataset.sm;S2.b=null;this.render();return}
+    el.addEventListener("click",e=>{const S2=this.st;if(!S2)return;const ro=e.target.closest("[data-ro]");if(ro){const [k,v]=ro.dataset.ro.split(":");const f=k==="s"?"rs":"rb";let d=Math.round((S2[f]+parseFloat(v))*10)/10;if(d>180)d-=360;if(d<=-180)d+=360;S2[f]=d;if(k==="s")S2.s=null;else S2.b=null;this.render();return}
+      const m=e.target.closest("[data-sm]");if(m){S2.mode=m.dataset.sm;S2.b=null;this.render();return}
       const x=e.target.closest("[data-sx]");if(x){if(x.dataset.sx==="close")this.close();else this.save();return}
       const n=e.target.closest("[data-nu]");if(n&&S2.s){const s=S2.s,h=s.y1-s.y0,d=Math.max(.002,h*.02);
         if(n.dataset.nu==="down"){if(s.y0-d>=0){s.y0-=d;s.y1-=d}}else if(n.dataset.nu==="up"){if(s.y1+d<=1){s.y0+=d;s.y1+=d}}
