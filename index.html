@@ -1489,7 +1489,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
     <div class="card">
       <div class="row"><h2>Protein concentrations</h2></div>
       <label class="f">Take concentrations from<select id="sm-src"></select></label>
-      <label class="chk" style="align-self:flex-start" hidden><input type="checkbox" id="sm-onlyhere"> Only measurements from this project</label>
+
       <p class="note" style="margin:0" id="sm-hint">Measure concentrations in a <b>Protein concentration</b> experiment, then pick that measurement here. Tick the samples that go on the gel; give a gel and well to place them exactly, or leave Auto to fill free wells in order.</p>
       <label class="chk" style="align-self:flex-start"><input type="checkbox" id="sm-hide"> Remove samples from this list once they're on a gel</label>
       <div class="tablewrap"><table class="xl" id="sm-table"></table></div>
@@ -5669,10 +5669,11 @@ function visRows(){const st=smState();const rows=smRows().filter(r=>!(r.src&&(st
 function renderSamples(){
   if(!S.prot||(S.prot.method!=="wb"&&!(S.prot.smp&&S.prot.smp.src)))return;const st=smState();const gl=hasGelTool();const L=srcAssays();$("#sm-hide").checked=!!st.hideSent;
   {const me=S.prot,fd=pf(me)||"",pr=pj(me)||"";const opt=a=>{const p=Store.data.protocols[a.protoId];return `<option value="${esc(a.id)}">${p&&expFailed(p)?"✗ didn't work · ":""}${esc(p?p.name:"?")} · ${esc(a.name)}${a.date?" · "+esc(a.date):""}${p&&smNear(a)===1&&pf(p)?" · "+esc(showPath(pf(p))):""}</option>`};
-    const G=[[2,fd?`In this folder: ${showPath(fd)}`:`In ${pr}`],[1,`Elsewhere in ${pr}`],[0,pr?"Other projects":"All measurements"]].map(([k,l])=>[l,L.filter(a=>smNear(a)===k)]).filter(([,x])=>x.length);
-    const only=st.onlyHere!==false&&G.length>1&&L.some(a=>smNear(a)>0);const G2=only?G.filter(([l,x])=>smNear(x[0])>0):G;
-    $("#sm-src").innerHTML=(L.length?"":`<option value="">No protein measurements yet</option>`)+(G2.length>1||pr?G2.map(([l,x])=>`<optgroup label="${esc(l)}">${x.map(opt).join("")}</optgroup>`).join(""):L.map(opt).join(""))+`<option value="__none">None, enter by hand</option>`;
-    const oh=$("#sm-onlyhere");if(oh){oh.closest("label").hidden=!(pr&&L.some(a=>smNear(a)>0)&&L.some(a=>smNear(a)===0));oh.checked=st.onlyHere!==false}
+    const has=k=>L.some(a=>smNear(a)===k);const auto=has(2)?2:has(1)?1:0;let lv=st.scope==null?auto:st.scope;if(lv>auto&&!has(lv))lv=auto;
+    const shown=L.filter(a=>smNear(a)>=lv);const lab=lv===2?(fd?`In this folder: ${showPath(fd)}`:`In ${pr}`):lv===1?`In ${pr}`:"All measurements";
+    const more=[];if(lv===2&&has(1))more.push(`<option value="__lv1">➕ Show other folders in ${esc(pr)}…</option>`);if(lv>0&&has(0))more.push(`<option value="__lv0">➕ Show other projects…</option>`);if(lv<auto)more.push(`<option value="__lv${auto}">➖ Show only ${auto===2?"this folder":esc(pr)}</option>`);
+    const G2=[[lab,shown]];
+    $("#sm-src").innerHTML=(L.length?"":`<option value="">No protein measurements yet</option>`)+(pr&&shown.length?`<optgroup label="${esc(lab)}">${shown.map(opt).join("")}</optgroup>`:shown.map(opt).join(""))+more.join("")+`<option value="__none">None, enter by hand</option>`;
     if(st.src&&st.src!=="__none"&&!G2.some(([,x])=>x.some(a=>a.id===st.src))&&Store.data.assays[st.src]){const a=Store.data.assays[st.src];$("#sm-src").insertAdjacentHTML("afterbegin",opt(a))}}
   $("#sm-src").value=st.src||"__none";
   const all=smRows(),rows=visRows();const rmd=all.filter(r=>r.src&&(st.picks[r.k]||{}).removed).length,hid=all.length-rows.length-rmd;$("#sm-hidden").hidden=!(hid||rmd);$("#sm-hidden").innerHTML=(hid?`${hid} sample${hid>1?"s are":" is"} already on a gel and hidden. <button class="btn sm ghost" id="sm-showall">Show them</button> `:"")+(rmd?`${rmd} sample${rmd>1?"s":""} removed. <button class="btn sm ghost" id="sm-restore">Restore</button>`:"");
@@ -5689,8 +5690,7 @@ function renderSamples(){
   $("#sm-hint").hidden=gl&&!!rows.length;
 }
 function smSet(k,f,v){const st=smState();if(k[0]==="m"){const m=st.manual[+k.slice(1)];if(m)m[f]=v}else{st.picks[k]=Object.assign({},st.picks[k],{[f]:v})}queueSave("protocols")}
-$("#sm-onlyhere").addEventListener("change",e=>{const st=smState();st.onlyHere=e.target.checked;queueSave("protocols");renderSamples()});
-$("#sm-src").addEventListener("input",e=>{const st=smState();st.src=e.target.value==="__none"?"__none":e.target.value;st.picks={};queueSave("protocols");renderSamples()});
+$("#sm-src").addEventListener("input",e=>{const st=smState();if(/^__lv\d$/.test(e.target.value)){st.scope=+e.target.value.slice(4);queueSave("protocols");renderSamples();setTimeout(()=>{try{$("#sm-src").showPicker&&$("#sm-src").showPicker()}catch(er){}},50);return}st.src=e.target.value==="__none"?"__none":e.target.value;st.picks={};queueSave("protocols");renderSamples()});
 $("#sm-table").addEventListener("change",e=>{const tr=e.target.closest("tr[data-k]"),f=e.target.dataset.f;if(!tr||!f)return;
   if(f==="on"){smSet(tr.dataset.k,"on",e.target.checked);tr.classList.toggle("off",!e.target.checked)}else if(f==="gel"){smSet(tr.dataset.k,"gel",e.target.value);renderSamples()}});
 $("#sm-table").addEventListener("input",e=>{const tr=e.target.closest("tr[data-k]"),f=e.target.dataset.f;if(!tr||!["name","conc","well"].includes(f))return;smSet(tr.dataset.k,f,e.target.value);if(f==="well"){clearTimeout(renderSamples.t);renderSamples.t=setTimeout(()=>{const a=document.activeElement;renderSamples()},900)}});
