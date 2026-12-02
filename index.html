@@ -489,7 +489,24 @@ body.dragging-exp{cursor:grabbing;user-select:none}
 .tpl b{font-size:14px}.tpl span{font-size:12px;color:var(--muted)}
 label.chk{display:flex;align-items:center;gap:6px;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
 label.chk input{width:auto;margin:0;accent-color:var(--accent)}
-.sedit{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sedit{border-bottom:1px solid var(--line);padding:2px 0}
+.sedit .srow{display:flex;align-items:center;gap:4px}
+.sedit .grip{flex:none;cursor:grab;touch-action:none;color:var(--muted);padding:10px 4px 10px 2px;font-weight:700;letter-spacing:-2px;user-select:none;border:0!important;background:none!important;box-shadow:none!important;width:auto!important;height:auto!important;min-width:0!important}
+.sedit .smain{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;padding:9px 4px;text-align:left;cursor:pointer;color:var(--ink);font:inherit;border-radius:8px}
+.sedit .smain:hover{background:var(--surface-2)}
+.sedit .sn{flex:none;width:24px;height:24px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;font:600 12px var(--mono);color:var(--muted)}
+.sedit .stx{flex:1;min-width:0;display:flex;flex-direction:column}.sedit .stx b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sedit .stx small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sedit .schev{flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 8px 4px}
+.sedit.open .schev{transform:rotate(-135deg);margin-top:4px;margin-bottom:0}
+.sedit.open{background:var(--surface-2);border-radius:12px;border-bottom-color:transparent;margin:4px 0;padding:2px 0 10px}
+.sedit.open .sn{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.sedit .sform{display:flex;flex-direction:column;gap:10px;padding:4px 12px 0 36px}
+.sedit .sform input,.sedit .sform select,.sedit .sform textarea{background:var(--surface)}
+.sedit .sgrid{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:8px}
+.sedit .opt{font-weight:400;color:var(--muted);opacity:.8;font-size:11.5px}
+.sedit .sfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.sedit .sfoot .row{gap:4px}
+.shint{margin:0 0 4px}
+@media (max-width:480px){.sedit .sform{padding-left:8px;padding-right:8px}.sedit .sgrid{grid-template-columns:1fr 1fr}.sedit .sgrid label:first-child{grid-column:1/-1}}
 .sedit .full{grid-column:1 / -1}
 .sedit.moved{background:var(--accent-soft);transition:background .3s}
 .sedit textarea{min-height:52px;font-family:var(--sans);font-size:13.5px}
@@ -1401,7 +1418,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
         <div class="row"><button class="btn sm ghost" data-bench="steps" title="Print a bench sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;vertical-align:-2px;margin-right:4px"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Print</button><button class="btn sm ghost" id="prot-all">✓ Check all</button><button class="btn sm ghost" id="prot-reset">Clear checks</button><button class="btn sm" id="prot-edit">Edit steps</button><button class="btn sm primary" id="prot-finish" hidden>Finish &amp; save</button><button class="btn sm primary" id="tpl-start" hidden>Start experiment</button></div>
       </div>
       <div class="steps" id="prot-steps"></div>
-      <div class="row" id="prot-editbar" hidden><span class="addn"><input class="nrows" id="step-add-n" type="number" min="1" max="200" value="1" aria-label="How many"><button class="btn sm" id="step-add">Add steps</button></span><button class="btn sm ghost" id="step-addab">+ Antibody step</button></div>
+      <div class="row" id="prot-editbar" hidden><button class="btn sm primary" id="step-add">+ Add step</button><button class="btn sm ghost" id="step-addab">+ Antibody step</button><input id="step-add-n" type="hidden" value="1"></div>
     </div>
 
     <details class="card" id="prot-params">
@@ -3632,10 +3649,11 @@ armDelete("#prot-del","Delete",async()=>{clearTimeout(saveT.protocols);dirty.pro
 $("#prot-all").addEventListener("click",()=>{const arr=new Set(S.prot.done||[]);(S.prot.steps||[]).forEach(x=>{if(!arr.has(x.id)){arr.add(x.id);logStep(x.id,true)}});S.prot.done=[...arr];queueSave("protocols");renderSteps();setStatus("All steps checked")});
 $("#prot-reset").addEventListener("click",()=>{S.prot.done=[];queueSave("protocols");Object.keys(S.timers).forEach(k=>{if(k.startsWith(S.prot.id+"|"))delete S.timers[k]});saveStepTimers();renderSteps()});
 $("#prot-edit").addEventListener("click",()=>{S.editSteps=!S.editSteps;renderSteps()});
-$("#step-addab").addEventListener("click",()=>{const last=S.prot.steps[S.prot.steps.length-1];S.prot.steps.push({id:uid(),phase:last?last.phase:"",t:"Primary antibody",d:"",min:null,rep:0,abk:"p"});renderSteps();queueSave("protocols");const ins=$$("#prot-steps .sedit input[data-k='t']");if(ins.length){const i=ins[ins.length-1];i.scrollIntoView({block:"center"});i.focus();i.select()}});
-$("#step-add").addEventListener("click",()=>{const last=S.prot.steps[S.prot.steps.length-1];for(let k=0,K=Math.max(1,Math.min(200,parseInt($("#step-add-n").value)||1));k<K;k++)S.prot.steps.push({id:uid()+k,phase:last?last.phase:"",t:"",d:"",min:null,rep:0});renderSteps();queueSave("protocols");const ins=$$("#prot-steps .sedit input[data-k='t']");ins.length&&ins[ins.length-1].focus()});
+$("#step-addab").addEventListener("click",()=>{const last=S.prot.steps[S.prot.steps.length-1];const nx={id:uid(),phase:last?last.phase:"",t:"Primary antibody",d:"",min:null,rep:0,abk:"p"};S.prot.steps.push(nx);S.stepOpen=nx.id;renderSteps();queueSave("protocols");const ins=$$("#prot-steps .sedit input[data-k='t']");if(ins.length){const i=ins[ins.length-1];i.scrollIntoView({block:"center"});i.focus();i.select()}});
+$("#step-add").addEventListener("click",()=>{const last=S.prot.steps[S.prot.steps.length-1];const nx={id:uid(),phase:last?last.phase:"",t:"",d:"",min:null,rep:0};S.prot.steps.push(nx);S.stepOpen=nx.id;renderSteps();queueSave("protocols");const ins=$$("#prot-steps .sedit input[data-k='t']");if(ins.length){const i=ins[ins.length-1];i.scrollIntoView({block:"center"});i.focus()}});
 $("#prot-steps").addEventListener("input",e=>{const row=e.target.closest(".sedit");const k=e.target.dataset.k;if(!row||!k)return;const s=S.prot.steps.find(x=>x.id===row.dataset.id);if(!s)return;
-  s[k]=k==="min"?(num(e.target.value)>0?num(e.target.value):null):k==="rep"?(parseInt(e.target.value)||0):e.target.value;if(k==="abk"&&!s.abk)delete s.abk;queueSave("protocols")});
+  s[k]=k==="min"?(num(e.target.value)>0?num(e.target.value):null):k==="rep"?(parseInt(e.target.value)||0):e.target.value;if(k==="abk"&&!s.abk)delete s.abk;queueSave("protocols");
+  if(k!=="d"&&k!=="abk"){const b=row.querySelector(".stx");if(b){const su=[s.phase||"",s.min?`⏱ ${s.rep>1?s.rep+" × ":""}${s.min} min`:""].filter(Boolean).join(" · ");b.innerHTML=`<b>${esc(s.t||"New step")}</b>${su?`<small>${esc(su)}</small>`:""}`}}});
 
 function clock(sec){sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(s).padStart(2,"0")}
 let FT={n:null,showDone:false};
@@ -3744,15 +3762,20 @@ function renderSteps(){
   $("#prot-editbar").hidden=!S.editSteps;$("#prot-reset").hidden=!!S.editSteps;
   {const dn=new Set(p.done||[]);const all=steps.length&&steps.every(x=>dn.has(x.id));$("#prot-all").hidden=!!S.editSteps||isTpl()||!steps.length||all;$("#prot-reset").hidden=!!S.editSteps||!dn.size}
   if(S.editSteps){
-    $("#prot-steps").innerHTML=steps.map((x,i)=>`<div class="sedit" data-id="${esc(x.id)}">
-      <div class="ctl"><span class="row" style="gap:6px"><span class="grip" data-drag="1" title="Drag to reorder" aria-label="Drag to reorder">⋮⋮</span><span class="note">Step ${i+1}</span></span><div class="row"><button class="btn sm ghost" data-ins="1">+ Above</button><button class="btn sm ghost" data-dup="1" title="Copy this step below it">⧉ Copy</button><button class="btn sm ghost" data-mv="-1" ${i===0?"disabled":""} aria-label="Move up">↑</button><button class="btn sm ghost" data-mv="1" ${i===steps.length-1?"disabled":""} aria-label="Move down">↓</button><button class="btn sm ghost danger" data-del="1">Delete</button></div></div>
-      <label class="f">Section<input id="se-${esc(x.id)}-p" data-k="phase" type="text" value="${esc(x.phase)}" placeholder="e.g. Transfer"></label>
-      <label class="f">Step<input id="se-${esc(x.id)}-t" data-k="t" type="text" value="${esc(x.t)}" placeholder="What to do"></label>
-      <label class="f full">Details<textarea id="se-${esc(x.id)}-d" data-k="d" placeholder="Volumes, temperature, notes">${esc(x.d)}</textarea></label>
-      <label class="f">Timer (min)<input id="se-${esc(x.id)}-m" data-k="min" type="text" inputmode="decimal" value="${x.min?esc(x.min):""}" placeholder="none"></label>
-      <label class="f">Repeat (×)<input id="se-${esc(x.id)}-r" data-k="rep" type="text" inputmode="numeric" value="${x.rep?esc(x.rep):""}" placeholder="1"></label>
-      <label class="f">Antibody<select id="se-${esc(x.id)}-a" data-k="abk">${(()=>{const auto=(()=>{const y=Object.assign({},x,{abk:""});return stepAbKind(y)})();const cur=x.abk||"";const AL={"":"auto","p":"primary","s":"secondary"};return [["",`Auto (${auto?AL[auto]:"none"})`],["p","Primary antibody"],["s","Secondary antibody"],["none","No antibody"]].map(([v,l])=>`<option value="${v}"${cur===v?" selected":""}>${l}</option>`).join("")})()}</select></label>
-    </div>`).join("")||`<p class="note">No steps yet. Tap <b>+ Add step</b>.</p>`;
+    const phases=[...new Set(steps.map(x=>(x.phase||"").trim()).filter(Boolean))];const isWB=p.method==="wb"||/blot/i.test(p.templateName||"");
+    const sum=x=>[x.phase||"",x.min?`⏱ ${x.rep>1?x.rep+" × ":""}${x.min} min`:""].filter(Boolean).join(" · ");
+    $("#prot-steps").innerHTML=(steps.length?`<p class="note shint">Tap a step to change it. Drag <b>⋮⋮</b> to move it.</p>`:"")+steps.map((x,i)=>{const op=S.stepOpen===x.id;const ak=stepAbKind(Object.assign({},x,{abk:""}));const showAb=isWB||ak||x.abk;
+      return `<div class="sedit${op?" open":""}" data-id="${esc(x.id)}">
+      <div class="srow"><span class="grip" data-drag="1" title="Drag to move" aria-label="Drag to move">⋮⋮</span><button type="button" class="smain" data-open="1" aria-expanded="${op}"><span class="sn">${i+1}</span><span class="stx"><b>${esc(x.t||"New step")}</b>${sum(x)?`<small>${esc(sum(x))}</small>`:""}</span><span class="schev" aria-hidden="true"></span></button></div>
+      ${op?`<div class="sform">
+        <label class="f">What to do<input id="se-${esc(x.id)}-t" data-k="t" type="text" value="${esc(x.t)}" placeholder="e.g. Primary antibody"></label>
+        <label class="f"><span>Details <span class="opt">optional</span></span><textarea id="se-${esc(x.id)}-d" data-k="d" placeholder="Volumes, temperature, dilution…">${esc(x.d)}</textarea></label>
+        <div class="sgrid"><label class="f"><span>Section <span class="opt">groups steps</span></span><input id="se-${esc(x.id)}-p" data-k="phase" type="text" list="se-phases" value="${esc(x.phase)}" placeholder="e.g. Transfer"></label>
+          <label class="f"><span>Timer <span class="opt">min</span></span><input id="se-${esc(x.id)}-m" data-k="min" type="text" inputmode="decimal" value="${x.min?esc(x.min):""}" placeholder="none"></label>
+          <label class="f"><span>Repeat <span class="opt">×</span></span><input id="se-${esc(x.id)}-r" data-k="rep" type="text" inputmode="numeric" value="${x.rep?esc(x.rep):""}" placeholder="1"></label></div>
+        ${showAb?`<label class="f">Antibody picker on this step<select id="se-${esc(x.id)}-a" data-k="abk">${(()=>{const cur=x.abk||"";const AL={"":"auto","p":"primary","s":"secondary"};return [["",`Automatic (${ak?AL[ak]:"none"})`],["p","Primary antibody"],["s","Secondary antibody"],["none","No antibody"]].map(([v,l])=>`<option value="${v}"${cur===v?" selected":""}>${l}</option>`).join("")})()}</select></label>`:""}
+        <div class="sfoot"><div class="row"><button type="button" class="btn sm ghost" data-mv="-1" ${i===0?"disabled":""} aria-label="Move up" title="Move up">↑</button><button type="button" class="btn sm ghost" data-mv="1" ${i===steps.length-1?"disabled":""} aria-label="Move down" title="Move down">↓</button><button type="button" class="btn sm ghost" data-dup="1">⧉ Copy</button><button type="button" class="btn sm ghost" data-insb="1">+ Step below</button><button type="button" class="btn sm ghost danger" data-del="1">Delete</button></div><button type="button" class="btn sm primary" data-close="1">Done</button></div>
+      </div>`:""}</div>`}).join("")+`<datalist id="se-phases">${phases.map(v=>`<option value="${esc(v)}"></option>`).join("")}</datalist>`||`<p class="note">No steps yet. Tap <b>+ Add step</b>.</p>`;
     return;
   }
   const done=new Set(p.done||[]);let lastPhase="";const T=isTpl();planFix(p);const dayStart=new Map();if(planOf(p).length>0)planRanges(p).forEach(r=>{if(r.to>=r.from)dayStart.set(r.from,r)});
@@ -3788,9 +3811,14 @@ $("#prot-steps").addEventListener("pointerdown",e=>{const h=e.target.closest("[d
     if(ns.length===S.prot.steps.length&&ns.some((x,i)=>x!==S.prot.steps[i])){S.prot.steps=ns;queueSave("protocols")}renderSteps()};
   window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up)});
 $("#prot-steps").addEventListener("click",e=>{const row=e.target.closest(".sedit");if(!row)return;const b=e.target.closest("button");if(!b)return;const i=S.prot.steps.findIndex(x=>x.id===row.dataset.id);if(i<0)return;
-  if(b.dataset.dup){const cur=S.prot.steps[i];if(!cur)return;const cp=Object.assign(clone(cur),{id:uid()});S.prot.steps.splice(i+1,0,cp);renderSteps();queueSave("protocols");const el=$$("#prot-steps .sedit")[i+1];if(el){el.scrollIntoView({block:"center",behavior:"smooth"});el.classList.add("moved");setTimeout(()=>el.classList.remove("moved"),700);const t=el.querySelector("input[data-k='t']");t&&t.focus({preventScroll:true})}setStatus("Step copied below");return}
-  if(b.dataset.ins){const cur=S.prot.steps[i];S.prot.steps.splice(i,0,{id:uid(),phase:cur?cur.phase:"",t:"",d:"",min:null,rep:0});renderSteps();queueSave("protocols");const t=$$("#prot-steps .sedit input[data-k='t']")[i];t&&t.focus();return}
-  if(b.dataset.del){S.prot.steps.splice(i,1)}else if(b.dataset.mv){const j=i+ +b.dataset.mv;if(j<0||j>=S.prot.steps.length)return;const t=S.prot.steps[i];S.prot.steps[i]=S.prot.steps[j];S.prot.steps[j]=t}
+  const focusT=id=>{const el=document.querySelector(`#prot-steps .sedit[data-id="${CSS.escape(id)}"]`);if(el){el.scrollIntoView({block:"nearest",behavior:"smooth"});const t=el.querySelector("input[data-k='t']");t&&t.focus({preventScroll:true})}};
+  if(b.dataset.open){S.stepOpen=S.stepOpen===row.dataset.id?null:row.dataset.id;renderSteps();if(S.stepOpen){const el=document.querySelector(`#prot-steps .sedit[data-id="${CSS.escape(S.stepOpen)}"]`);el&&el.scrollIntoView({block:"nearest",behavior:"smooth"})}return}
+  if(b.dataset.close){S.stepOpen=null;renderSteps();return}
+  if(b.dataset.dup){const cp=Object.assign(clone(S.prot.steps[i]),{id:uid()});S.prot.steps.splice(i+1,0,cp);S.stepOpen=cp.id;renderSteps();queueSave("protocols");focusT(cp.id);setStatus("Step copied: it's right below");return}
+  if(b.dataset.insb){const cur=S.prot.steps[i];const nx={id:uid(),phase:cur?cur.phase:"",t:"",d:"",min:null,rep:0};S.prot.steps.splice(i+1,0,nx);S.stepOpen=nx.id;renderSteps();queueSave("protocols");focusT(nx.id);return}
+  if(b.dataset.del){if(!b.classList.contains("armed")){b.classList.add("armed");b.textContent="Delete step?";setTimeout(()=>{if(b.isConnected){b.classList.remove("armed");b.textContent="Delete"}},2500);return}S.prot.steps.splice(i,1);S.stepOpen=null;setStatus("Step deleted")}
+  else if(b.dataset.mv){const j=i+ +b.dataset.mv;if(j<0||j>=S.prot.steps.length)return;const t=S.prot.steps[i];S.prot.steps[i]=S.prot.steps[j];S.prot.steps[j]=t}
+  else return;
   renderSteps();queueSave("protocols")});
 $("#prot-steps").addEventListener("change",e=>{const k=e.target.dataset.check;if(k==null)return;const arr=new Set(S.prot.done||[]);e.target.checked?arr.add(k):arr.delete(k);logStep(k,e.target.checked);S.prot.done=[...arr];queueSave("protocols");e.target.closest(".step").classList.toggle("done",e.target.checked);renderSteps()});
 $("#prot-next").addEventListener("click",e=>{if(e.target.closest("[data-nall]")){$("#prot-all").click();return}const d=e.target.closest("[data-ndone]");if(d){const arr=new Set(S.prot.done||[]);arr.add(d.dataset.ndone);logStep(d.dataset.ndone,true);S.prot.done=[...arr];queueSave("protocols");renderSteps();try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}return}
