@@ -1039,6 +1039,7 @@ html.oncal #cal-btn{background:var(--accent);border-color:var(--accent);color:va
 .ann-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .ann-tt{display:flex;flex-direction:column;min-width:0}.ann-tt b{font-size:16px}.ann-tt small{color:#9fb3bf;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ann-tools{grid-template-columns:repeat(4,1fr)}
+.ann-lg{display:flex;justify-content:center}.ann-lg label{display:flex;align-items:center;gap:8px;font-size:13px;color:#9fb3bf;flex-wrap:wrap;justify-content:center}.ann-lg select{width:auto;max-width:70vw;background:#0f1417;color:#fff;border-color:#33414a;padding:6px 8px}
 .ann .seg button{background:#1d252c;color:#dfe8ee;border-color:#33414b}.ann .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .ann-hint{font-size:13px;color:#9fb3bf;text-align:center}
 .spl{overflow:auto;gap:12px}
@@ -5876,10 +5877,11 @@ const Ann={sec:null,img:null,tool:"band",sel:null,lanePts:[],
   close(){const el=$("#ann");if(el)el.hidden=true;document.documentElement.classList.remove("wl-open");this.sel=null;renderImages()},
   render(){const el=$("#ann");const {sc,im}=this.cur();if(!im){this.close();return}const L=this.list();const src=imgSrc(im);const isGel=sc.type!=="membrane";
     const tools=[["band","◀ Band"],["kda","kDa"],["lane","Lanes"],["text","Text"]];
-    const hint={band:"Tap a band to label it.",kda:"Tap a ladder band and pick its size.",lane:this.lanePts.length?"Now tap the centre of the last lane.":"Tap the centre of the first lane, at the top.",text:"Tap where the text should go."}[this.tool];
+    const hint={band:"Tap a band to label it.",kda:"Tap a ladder band and pick its size.",lane:this.lanePts.length?"Now tap the centre of the last lane (the names are spread evenly in between).":"Pick the gel above, then tap the centre of the first lane, at the top.",text:"Tap where the text should go."}[this.tool];
     const s=this.sel&&L.find(a=>a.id===this.sel);
     el.innerHTML=`<div class="ann-top"><div class="ann-tt"><b>${esc(sc.title||"Image")}</b>${sc.ab1?`<small>${esc(sc.ab1)}${sc.ab2?" · "+esc(sc.ab2):""}</small>`:""}</div><button class="btn sm primary" data-ax="done">Done</button></div>
       <div class="ann-tools seg">${tools.map(([k,l])=>`<button data-at="${k}" aria-pressed="${this.tool===k}">${l}</button>`).join("")}</div>
+      ${this.tool==="lane"?this.laneSelHTML():""}
       <div class="ann-hint">${s?"Drag to move it, or edit it below.":hint}</div>
       <div class="ann-stage"><div class="annw" id="ann-w"><img src="${esc(src)}" alt="" draggable="false"><div class="anno">${annHTML(L,this.sel)}${this.lanePts.map(p=>`<span class="an-pt" style="left:${p.x*100}%;top:${p.y*100}%"></span>`).join("")}</div></div></div>
       <div class="ann-bot">${s?`<div class="ann-edit"><input type="text" id="ann-t" value="${esc(s.t||"")}" aria-label="Label">${s.k==="kda"?`<div class="ann-chips">${KDA.map(k=>`<button data-kd="${k}">${k}</button>`).join("")}</div>`:""}<div class="row"><button class="btn sm ghost danger" data-ax="del">Delete label</button><button class="btn sm" data-ax="desel">OK</button></div></div>`
@@ -5887,7 +5889,16 @@ const Ann={sec:null,img:null,tool:"band",sel:null,lanePts:[],
     const ti=$("#ann-t");if(ti&&this._focus){ti.focus();ti.select();this._focus=false}},
   add(a){a.id=uid();this.list().push(a);this.sel=a.id;this._focus=true;queueSave("protocols");this.render()},
   pos(e){const w=$("#ann-w").querySelector("img").getBoundingClientRect();return {x:Math.min(1,Math.max(0,(e.clientX-w.left)/w.width)),y:Math.min(1,Math.max(0,(e.clientY-w.top)/w.height))}},
-  laneNames(){let names=[];try{const xs=expList();for(const x of xs){const gs=gelsOf(x.id).filter(g=>!g.draft);for(const g of gs){const L=(g.lanes||[]).filter(l=>l.type!=="empty");if(L.length){names=L.map(l=>l.type==="ladder"?"M":(l.name||""));return {names,gel:g.name}}}}}catch(e){}return null},
+  gels(){const out=[];try{for(const x of expList())for(const g of gelsOf(x.id).filter(g=>!g.draft)){const L=(g.lanes||[]).filter(l=>l.type!=="empty");if(L.length)out.push({id:g.id,name:g.name||"Gel",names:L.map(l=>l.type==="ladder"?"M":(l.name||""))})}}catch(e){}return out},
+  laneGel(){const {sc}=this.cur();const G=this.gels();if(!G.length)return null;if(sc.laneGel==="num")return null;let g=G.find(x=>x.id===sc.laneGel);
+    if(!g){const m=String(sc.title||"").match(/gel\s*(\d+)/i);if(m)g=G.find(x=>new RegExp("(^|\\D)"+m[1]+"(\\D|$)").test(x.name))}
+    return g||G[0]},
+  laneNames(){const g=this.laneGel();return g?{names:g.names,gel:g.name}:null},
+  laneSelHTML(){const G=this.gels();const {sc}=this.cur();const cur=this.laneGel();
+    return `<div class="ann-lg"><label>Lane names from<select id="ann-lg">${G.map(g=>`<option value="${esc(g.id)}"${cur&&cur.id===g.id?" selected":""}>${esc(g.name)} · ${g.names.length} lanes</option>`).join("")}<option value="num"${!cur?" selected":""}>Just numbers (1, 2, 3…)</option></select></label></div>`},
+  relabel(){const {im}=this.cur();const Ls=(im.ann||[]).filter(x=>x.k==="lane");const sp=im.laneSpan;if(!sp&&Ls.length<2)return;const xs=Ls.map(a=>a.x);const y=sp?sp.y:Ls[0].y,a=sp?sp.a:Math.min(...xs),b=sp?sp.b:Math.max(...xs);
+    const g=this.laneNames();let names=g?g.names:null;if(!names){const k=parseInt(prompt("How many lanes?",String(Math.max(2,Ls.length)))||"0",10);if(!(k>0))return;names=Array.from({length:k},(_,i)=>String(i+1))}const n=names.length;im.ann=im.ann.filter(x=>x.k!=="lane");
+    names.forEach((t,i)=>im.ann.push({id:uid(),k:"lane",x:n>1?a+(b-a)*i/(n-1):a,y,t}));queueSave("protocols")},
   wire(el){
     let drag=null;
     el.addEventListener("pointerdown",e=>{const an=e.target.closest("[data-an]");if(!an)return;e.preventDefault();this.sel=an.dataset.an;const a=this.list().find(x=>x.id===this.sel);drag={a,moved:false,x0:e.clientX,y0:e.clientY};
@@ -5914,8 +5925,9 @@ const Ann={sec:null,img:null,tool:"band",sel:null,lanePts:[],
       else if(this.tool==="lane"){this.lanePts.push(p);if(this.lanePts.length<2){this.render();return}
         const [a,b]=this.lanePts;this.lanePts=[];const g=this.laneNames();let names=g&&g.names.length?g.names:null;
         if(!names){const n=parseInt(prompt("How many lanes?","10")||"0",10);if(!(n>1)){this.render();return}names=Array.from({length:n},(_,i)=>String(i+1))}
-        const n=names.length,y=(a.y+b.y)/2;const {im}=this.cur();this.list();im.ann=im.ann.filter(x=>x.k!=="lane");
+        const n=names.length,y=(a.y+b.y)/2;const {im}=this.cur();this.list();im.ann=im.ann.filter(x=>x.k!=="lane");im.laneSpan={a:a.x,b:b.x,y};
         names.forEach((t,i)=>im.ann.push({id:uid(),k:"lane",x:n>1?a.x+(b.x-a.x)*i/(n-1):a.x,y,t}));queueSave("protocols");this.render();setStatus(g?`Lane names from ${g.gel}`:"Lanes numbered. Tap one to rename it")}});
+    el.addEventListener("change",e=>{if(e.target.id!=="ann-lg")return;const {sc}=this.cur();sc.laneGel=e.target.value;this.relabel();queueSave("protocols");this.render();const g=this.laneNames();setStatus(g?`Lane names from ${g.gel}`:"Lanes numbered")});
     el.addEventListener("input",e=>{if(e.target.id!=="ann-t")return;const a=this.list().find(x=>x.id===this.sel);if(!a)return;a.t=e.target.value;const s=el.querySelector(`[data-an="${CSS.escape(a.id)}"]`);if(s)s.innerHTML=a.k==="kda"?esc(a.t)+" —":a.k==="lane"?`<i>${esc(a.t)}</i>`:"◀ "+esc(a.t);queueSave("protocols")});
     el.addEventListener("keydown",e=>{if(e.target.id==="ann-t"&&e.key==="Enter"){e.preventDefault();this.sel=null;this.render()}if(e.key==="Escape"){if(this.sel){this.sel=null;this.render()}else this.close()}});
   },
