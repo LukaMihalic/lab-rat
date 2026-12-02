@@ -4391,6 +4391,7 @@ function renderSolRows(){
         <td><input id="rc-${i}-v" data-k="val" type="text" inputmode="decimal" value="${esc(c.val)}"></td><td>${unitCell}</td><td>${ex}</td>
         <td class="o amt" id="rc-${i}-a"></td><td><button class="rm" data-rm="${i}" aria-label="Remove component">×</button></td></tr>`}).join("")+`</tbody>`;
 }
+function solLiq(r,V){let l=0,solid=false;(r.comps||[]).filter(c=>(c.name||"").trim()).forEach(c=>{const a=compAmt(c,V);if(a&&!a.err){if(a.u==="mL")l+=a.a;else solid=true}});return {liq:l,solid,full:V>0&&l>=V*0.995}}
 function renderSolOut(){
   const r=S.sol;const V=volML(r);let liq=0,lines=[];
   const probs=[];let pctV=0;
@@ -4405,8 +4406,9 @@ function renderSolOut(){
   if(pctV>100)probs.push(`The % v/v components add up to ${fmt(pctV,pctV%1?1:0)}%, more than 100%`);
   {const over=pctV>100,lq=liq>V;if(over||lq)r.comps.forEach((c,i)=>{const res=compAmt(c,V);if(!res||res.err)return;if(!((over&&c.type==="vv")||(lq&&res.u==="mL")))return;const el=$(`#rc-${i}-a`);if(!el)return;el.innerHTML=`<span style="color:var(--bad)">${fmtAmt(res.a,res.u)}</span>`;const tr=el.closest("tr");if(tr)tr.classList.add("x")})}
   const vl=V>=1000?fmt(V/1000,V%1000?2:0)+" L":V>=1?String(parseFloat(V.toFixed(3)))+" mL":fmt(V*1000,0)+" µL";
-  $("#r-out").innerHTML=V>0?`Dissolve in about 80% of the volume, then top up with ${esc(r.diluent||"water")} to <b>${vl}</b>.${liq>0?` <span class="muted">Liquids above add up to ${fmtAmt(liq,"mL")}.</span>`:""}${probs.length?`<div style="color:var(--bad);margin-top:4px">Can't be made like this: ${probs.join("; ")}.</div>`:""}${liq>V&&!(pctV>100)?`<div style="color:var(--bad);margin-top:4px">The liquid components add up to more than the final volume (${fmtAmt(liq,"mL")} of ${vl}). Check the values.</div>`:""}`:"Enter the volume to make.";
-  S._solText=[`${r.name} (${vl})`,...lines,`${r.diluent?r.diluent[0].toUpperCase()+r.diluent.slice(1):"Water"} to ${vl}`,r.notes?`Note: ${r.notes}`:""].filter(Boolean).join("\n");
+  const full=V>0&&liq>=V*0.995&&liq<=V*1.005,rest=V-liq;
+  $("#r-out").innerHTML=V>0?(full?`Just mix the components: together they already make <b>${vl}</b>, so no ${esc(r.diluent||"water")} is needed.`:`${solLiq(r,V).solid?"Dissolve in about 80% of the volume":"Mix"}, then top up with ${esc(r.diluent||"water")} to <b>${vl}</b>.${liq>0&&rest>0?` <span class="muted">Liquids above add up to ${fmtAmt(liq,"mL")}, so that's about ${fmtAmt(rest,"mL")} of ${esc(r.diluent||"water")}.</span>`:""}`)+`${probs.length?`<div style="color:var(--bad);margin-top:4px">Can't be made like this: ${probs.join("; ")}.</div>`:""}${liq>V&&!(pctV>100)?`<div style="color:var(--bad);margin-top:4px">The liquid components add up to more than the final volume (${fmtAmt(liq,"mL")} of ${vl}). Check the values.</div>`:""}`:"Enter the volume to make.";
+  S._solText=[`${r.name} (${vl})`,...lines,full?"":`${r.diluent?r.diluent[0].toUpperCase()+r.diluent.slice(1):"Water"} to ${vl}${liq>0&&rest>0?` (about ${fmtAmt(rest,"mL")})`:""}`,r.notes?`Note: ${r.notes}`:""].filter(Boolean).join("\n");
 }
 $("#r-table").addEventListener("input",e=>{const tr=e.target.closest("tr[data-i]"),k=e.target.dataset.k;if(!tr||!k)return;const c=S.sol.comps[+tr.dataset.i];c[k]=e.target.value;if(k==="name"){const l=$(`#rc-${tr.dataset.i}-loc`);if(l)l.innerHTML=compLocHtml(c.name)}
   if(k==="type"){c.unit=c.type==="M"?"mM":c.type==="stock"?"×":"";c.extra="";renderSolRows()}renderSolOut();queueSave("solutions")});
@@ -5038,7 +5040,7 @@ function benchHTML(){const inc=k=>{const i=$(`#bench-opts [data-bo="${k}"]`);ret
     ss.forEach(r=>{const V=volML(r);const vl=V>=1000?fmt(V/1000,V%1000?2:0)+" L":V>=1?String(parseFloat(V.toFixed(3)))+" mL":fmt(V*1000,0)+" µL";
       h+=`<div class="bs-sol"><div class="bs-stp" style="border:0"><span class="bs-bx${done.get(r.id)?" ok":""}"></span><span class="bs-st"><b>${e(r.name)}</b> · ${e(vl)}</span></div><table><colgroup><col style="width:5%"><col style="width:65%"><col style="width:30%"></colgroup><tbody>`+
       (r.comps||[]).filter(c=>(c.name||"").trim()).map(c=>{const a=compAmt(c,V);return `<tr><td style="width:26px"><span class="bs-bx"></span></td><td>${e(c.name)}</td><td class="bs-n bs-big">${a&&!a.err?fmtAmt(a.a,a.u):"?"}</td></tr>`}).join("")+
-      `<tr><td><span class="bs-bx"></span></td><td>${e(r.diluent?r.diluent:"Water")} to</td><td class="bs-n bs-big">${e(vl)}</td></tr></tbody></table>${r.notes?`<div class="bs-sub" style="margin:3px 0 0">${e(r.notes)}</div>`:""}</div>`})}
+      (()=>{const q=solLiq(r,V);if(q.full)return "";const rest=V-q.liq;return `<tr><td><span class="bs-bx"></span></td>${q.liq>0&&rest>0&&!q.solid?`<td>${e(r.diluent?r.diluent:"Water")} <span style="color:#666">(to ${e(vl)})</span></td><td class="bs-n bs-big">${fmtAmt(rest,"mL")}</td>`:`<td>${e(r.diluent?r.diluent:"Water")} to${q.liq>0&&rest>0?` <span style="color:#666">(about ${fmtAmt(rest,"mL")})</span>`:""}</td><td class="bs-n bs-big">${e(vl)}</td>`}</tr>`})()+`</tbody></table>${r.notes?`<div class="bs-sub" style="margin:3px 0 0">${e(r.notes)}</div>`:""}</div>`})}
   if(inc("notes"))h+=`<h2>Notes</h2><div class="bs-lines">${"<div></div>".repeat(8)}</div>`;
   h+=`<div class="bs-sub" style="margin-top:10px;color:#777">Lab Rat · printed ${new Date().toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}</div></div>`;return h}
 $("#tab-gel").addEventListener("click",e=>{const b=e.target.closest("[data-bench]");if(b)benchOpen(b.dataset.bench)});
