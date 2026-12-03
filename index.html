@@ -643,6 +643,13 @@ nav.tabs button{position:relative}
 .isec .ihead .tag{flex:none}
 .imv{display:inline-flex;gap:2px;flex:none}.imv .btn{padding:4px 8px;font-size:12px;line-height:1;color:var(--muted)}.imv .btn:hover{color:var(--accent)}
 .isec:first-child .imv [data-a=secup],.isec:last-child .imv [data-a=secdn]{opacity:.3;pointer-events:none}
+details.igrp{border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+details.igrp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;font-size:15.5px}
+details.igrp>summary::-webkit-details-marker{display:none}
+details.igrp>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+details.igrp[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
+details.igrp[open]>summary{border-bottom:1px solid var(--line)}
+details.igrp>.igb{display:flex;flex-direction:column;gap:12px;padding:12px}
 .isec.moved{box-shadow:0 0 0 2px var(--accent);transition:box-shadow .3s}
 .thumb .tmv{position:absolute;right:4px;bottom:4px;display:flex;gap:3px}.thumb .tmv button{background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer}
 .thumb:first-child .tmv [data-a=imgl],.thumb:nth-last-child(2) .tmv [data-a=imgr]{opacity:.3;pointer-events:none}
@@ -5726,6 +5733,15 @@ function imgTypes(){const c=S.prot?catOfExp(S.prot):"";
 function imgEmptyText(){if(catOfExp(S.prot||{})==="page")return "No images yet. Tap <b>+ New</b>, choose Gel, then paste or pick the picture.";return catOfExp(S.prot||{})==="ihc"?"No images yet. Tap <b>+ New</b>, choose section, region or control, then paste or pick the picture.":"No images yet. Tap <b>+ New</b>, choose membrane or gel, then paste or pick the picture."}
 let assetsNS;async function getAssets(){if(assetsNS!==undefined)return assetsNS;try{assetsNS=window.claude&&typeof window.claude.use==="function"?await window.claude.use("assets"):null}catch(e){assetsNS=null}return assetsNS}
 function imgSrc(im){if(im.asset)return "/_blob/"+im.asset;const d=Store.data.imgdata[im.id];return d?d.data:""}
+const IT_PL={membrane:"Membranes",gel:"Gels",other:"Other images",section:"Sections",region:"Regions",control:"Controls",overview:"Overviews"};
+function imgGroup(L,isSaved){const box=$("#img-list");const els=[...box.children].filter(e=>e.classList.contains("isec"));if(els.length!==L.length)return;
+  const types=[...new Set(L.map(sc=>sc.type||"other"))];if(types.length<2&&L.length<6)return;
+  const order=Object.keys(IT_L);types.sort((a,b)=>order.indexOf(a)-order.indexOf(b));const st=lsGet("bb.imgGrp",{})||{};
+  types.forEach(t=>{const idx=L.map((sc,i)=>(sc.type||"other")===t?i:-1).filter(i=>i>=0);const n=idx.length,ni=idx.reduce((a,i)=>a+((L[i].images||[]).length),0);
+    const force=idx.some(i=>!isSaved(L[i])||S.imgTarget===L[i].id);const open=force||(st[t]!==undefined?!!st[t]:L.length<=4);
+    const d=document.createElement("details");d.className="igrp";d.dataset.t=t;d.open=open;d.innerHTML=`<summary><b>${esc(IT_PL[t]||IT_L[t]||"Images")}</b><span class="note">${n} ${n===1?"set":"sets"} · ${ni} image${ni===1?"":"s"}</span></summary><div class="igb"></div>`;
+    const gb=d.querySelector(".igb");idx.forEach(i=>gb.appendChild(els[i]));box.appendChild(d)});
+  box.querySelectorAll("details.igrp").forEach(d=>d.addEventListener("toggle",()=>{const o=lsGet("bb.imgGrp",{})||{};o[d.dataset.t]=d.open;lsSet("bb.imgGrp",o)}))}
 function secs(){const p=S.prot;if(!Array.isArray(p.imgs))p.imgs=[];return p.imgs}
 function renderImages(){
   if(!S.prot||isTpl())return;const L=secs();$("#img-empty").hidden=!!L.length;$("#img-empty").innerHTML=imgEmptyText();abSuggest();
@@ -5738,6 +5754,7 @@ function renderImages(){
     <label class="f">Notes<textarea id="is-${esc(sc.id)}-n" data-k="notes" style="min-height:48px;font-family:var(--sans);font-size:14px" placeholder="What you see, dilution notes, stripping…">${esc(sc.notes||"")}</textarea></label>
     <div class="row isave"><button class="btn primary sm" data-a="save" type="button">Save</button></div>
   </div>`).join("");
+  imgGroup(L,isSaved);
 }
 function imgSavedHTML(sc){const id=esc(sc.id);const meta=[sc.ab1?`Primary: ${sc.ab1}`:"",sc.ab2?`Secondary: ${sc.ab2}`:"",sc.exp?`Detection: ${sc.exp}`:""].filter(Boolean);
   return `<div class="isec saved" data-s="${id}">
@@ -5780,7 +5797,7 @@ $("#img-list").addEventListener("click",async e=>{const c=e.target.closest("[dat
   if(a==="pick"){e.preventDefault();S.imgTarget=sc.id;$("#img-file").click()}
   else if(a==="save"){sc.saved=true;if(S.imgTarget===sc.id)S.imgTarget=null;queueSave("protocols");renderImages();setStatus(`${sc.title||"Images"} saved`);const el=document.querySelector(`.isec[data-s="${CSS.escape(sc.id)}"]`);el&&el.scrollIntoView({block:"nearest",behavior:"smooth"})}
   else if(a==="edit"){sc.saved=false;S.imgTarget=sc.id;queueSave("protocols");renderImages();const el=document.querySelector(`.isec[data-s="${CSS.escape(sc.id)}"]`);if(el){const t=el.querySelector("textarea");t&&t.focus({preventScroll:true})}}
-  else if(a==="secup"||a==="secdn"){const L=secs(),i=L.indexOf(sc),j=i+(a==="secup"?-1:1);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];queueSave("protocols");renderImages();const el=document.querySelector(`.isec[data-s="${CSS.escape(sc.id)}"]`);if(el){el.scrollIntoView({block:"nearest",behavior:"smooth"});el.classList.add("moved");setTimeout(()=>el.classList.remove("moved"),600)}}
+  else if(a==="secup"||a==="secdn"){const L=secs(),i=L.indexOf(sc),t=sc.type||"other",dir=a==="secup"?-1:1;let j=i+dir;while(j>=0&&j<L.length&&(L[j].type||"other")!==t)j+=dir;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];queueSave("protocols");renderImages();const el=document.querySelector(`.isec[data-s="${CSS.escape(sc.id)}"]`);if(el){el.scrollIntoView({block:"nearest",behavior:"smooth"});el.classList.add("moved");setTimeout(()=>el.classList.remove("moved"),600)}}
   else if(a==="imgl"||a==="imgr"){const id=b.closest("[data-i]").dataset.i;const L=sc.images||[],i=L.findIndex(x=>x.id===id),j=i+(a==="imgl"?-1:1);if(i<0||j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];queueSave("protocols");renderImages()}
   else if(a==="splice"){Spl.open(sc.id)}
   else if(a==="rotate"){Rot.open(sc.id,b.closest("[data-i]").dataset.i)}
