@@ -1321,7 +1321,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <select id="assay-select" aria-label="Selected assay"></select>
       <button class="btn primary" id="assay-new">+ New</button>
     </div>
-    <label class="f">Method<select id="a-method"><option value="lowry">Lowry (standard curve)</option><option value="bca">BCA (standard curve)</option><option value="bradford">Bradford (standard curve)</option><option value="elisa">ELISA (standard curve)</option><option value="direct">Direct reading (NanoDrop / A280)</option></select></label>
+    <label class="f">Method<select id="a-method"><optgroup label="Any microplate assay"><option value="raw">Absorbance only (no standard curve)</option><option value="curve">Standard curve (your own units)</option></optgroup><optgroup label="Protein concentration"><option value="lowry">Lowry (standard curve)</option><option value="bca">BCA (standard curve)</option><option value="bradford">Bradford (standard curve)</option><option value="direct">Direct reading (NanoDrop / A280)</option></optgroup><optgroup label="Immunoassay"><option value="elisa">ELISA (standard curve)</option></optgroup></select></label>
 
     <div id="plate-home"></div>
     <div class="card collapsible" data-ck="plate" id="plate-card">
@@ -1374,6 +1374,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <p class="note" style="margin:0">Copy cells in Excel (name + absorbance columns), tap the first <b>Sample</b> cell and paste. Extra rows and replicate columns are added automatically; a header row is skipped.</p>
       <div class="row">
         <label class="f" style="flex-direction:row;align-items:center;gap:8px">Default dilution<input id="a-dil" type="text" inputmode="decimal" style="width:70px"></label>
+        <label class="f" id="a-raw-w" style="flex-direction:row;align-items:center;gap:8px" hidden>Result<select id="a-raw" style="width:auto"><option value="mean">Mean absorbance</option><option value="minus">Sample − blank</option><option value="ctrl">Control − sample (e.g. ABTS, SOD)</option></select></label>
         <label class="f" id="a-unit2-wrap" style="flex-direction:row;align-items:center;gap:8px" hidden>Reading units<select id="a-unit2" style="width:auto"><option value="mg/mL">mg/mL (µg/µL)</option><option value="ug/mL">µg/mL (ng/µL)</option><option value="ng/mL">ng/mL</option><option value="pg/mL">pg/mL</option></select></label>
       </div>
       <div class="tablewrap"><table class="xl" id="a-samples"></table></div>
@@ -1396,7 +1397,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
     <div class="card collapsible" data-ck="stds">
       <div class="row chead" style="justify-content:space-between"><h2>Standards</h2></div>
       <div class="row" style="justify-content:flex-end"><span class="addn"><input class="nrows" id="a-std-add-n" type="number" min="1" max="200" value="1" aria-label="How many"><button class="btn sm ghost" id="a-std-add">Add rows</button></span></div>
-      <label class="f">Standard concentration units<select id="a-unit"><option value="mg/mL">mg/mL (µg/µL)</option><option value="ug/mL">µg/mL (ng/µL)</option><option value="ng/mL">ng/mL</option><option value="pg/mL">pg/mL</option></select></label>
+      <label class="f" id="a-cunit-w" hidden>Standard units<input id="a-cunit" type="text" placeholder="e.g. µM Trolox, µM MDA"></label><label class="f" id="a-unit-w">Standard concentration units<select id="a-unit"><option value="mg/mL">mg/mL (µg/µL)</option><option value="ug/mL">µg/mL (ng/µL)</option><option value="ng/mL">ng/mL</option><option value="pg/mL">pg/mL</option></select></label>
       <p class="note" style="margin:0">Paste concentration + absorbances, or only the absorbance block into the first A cell.</p>
       <div class="tablewrap"><table class="xl" id="a-stds"></table></div>
     </div>
@@ -3198,7 +3199,7 @@ const TEMPLATES={
     st("Day 2","Secondary antibody","HRP conjugate in blocking buffer, room temp., rocking",60),
     st("Day 2","Wash","3 × 5 min in LSWB",5,3),
     st("Detection","Develop and image","ECL, then image on the ChemiDoc. Start with a short exposure: dots saturate quickly. Add the image under Images")]},
-  sod:{name:"SOD activity (THB / pyrogallol autoxidation)",method:"custom",label:"SOD activity",desc:"Superoxide dismutase in tissue homogenates: inhibition of 1,2,3-trihydroxybenzene autoxidation, A450 every 60 s for 300 s on the Tecan. Total SOD, and Mn-SOD with 2 mM KCN.",tools:{protein:false,gel:false,images:false,solutions:true,stored:false},sols:["SOD assay buffer (0.05 M Tris-HCl, 1 mM Na₂EDTA, pH 8.2)","THB (pyrogallol) 60 mM in 1 mM HCl","HCl 1 mM","KCN 100 mM","KCN 2 mM in SOD assay buffer"],steps:()=>[
+  sod:{name:"SOD activity (THB / pyrogallol autoxidation)",method:"custom",label:"SOD activity",desc:"Superoxide dismutase in tissue homogenates: inhibition of 1,2,3-trihydroxybenzene autoxidation, A450 every 60 s for 300 s on the Tecan. Total SOD, and Mn-SOD with 2 mM KCN.",tools:{protein:true,gel:false,images:false,solutions:true,stored:false},sols:["SOD assay buffer (0.05 M Tris-HCl, 1 mM Na₂EDTA, pH 8.2)","THB (pyrogallol) 60 mM in 1 mM HCl","HCl 1 mM","KCN 100 mM","KCN 2 mM in SOD assay buffer"],steps:()=>[
     st("Prepare","Assay buffer","0.05 M Tris-HCl, 1 mM Na₂EDTA, pH 8.2 (see Recipes). Let it reach room temperature: the autoxidation rate depends on temperature and pH"),
     st("Prepare","THB stock","60 mM 1,2,3-trihydroxybenzene in 1 mM HCl, made fresh. Keep on ice and in the dark: it oxidises in air and light"),
     st("Prepare","KCN buffer (Mn-SOD wells)","2 mM KCN in assay buffer to inhibit Cu/Zn-SOD. KCN is highly toxic: gloves, fume hood, never mix with acid (releases HCN gas). Cyanide waste separately"),
@@ -3211,7 +3212,7 @@ const TEMPLATES={
     st("Reaction","Read","Put the plate in the reader at once and start: A450 every 60 s for 300 s",5),
     st("Analysis","Slopes","For each well, ΔA450/min from the linear part (0–300 s); average the replicates"),
     st("Analysis","SOD activity","Activity is inversely proportional to the rise in A450. Difference from the blank: ΔA(blank) − ΔA(sample); % inhibition = (slope blank − slope sample) / slope blank × 100. Total SOD from wells without KCN, Mn-SOD from KCN wells, Cu/Zn-SOD = total − Mn-SOD. Normalise to protein if you have the concentrations")]},
-  tbars:{name:"TBARS (lipid peroxidation)",method:"custom",label:"TBARS",desc:"Thiobarbituric acid reactive substances in homogenate supernatants, read against an MDA standard curve (0–100 µM) at 540 nm after butanol extraction. Result as MDA equivalents per mg protein.",tools:{protein:false,gel:false,images:false,solutions:true,stored:false},sols:["TBA-TCA reagent (0.4% TBA in 15% TCA)","MDA stock 10 mM (tetrabutylammonium salt)"],steps:()=>[
+  tbars:{name:"TBARS (lipid peroxidation)",method:"custom",label:"TBARS",desc:"Thiobarbituric acid reactive substances in homogenate supernatants, read against an MDA standard curve (0–100 µM) at 540 nm after butanol extraction. Result as MDA equivalents per mg protein.",tools:{protein:true,gel:false,images:false,solutions:true,stored:false},sols:["TBA-TCA reagent (0.4% TBA in 15% TCA)","MDA stock 10 mM (tetrabutylammonium salt)"],steps:()=>[
     st("Prepare (on the day)","TBA-TCA reagent","0.4% TBA dissolved in 15% TCA (see Recipes). Warm to ~50–60 °C while stirring until clear"),
     st("Prepare (on the day)","MDA standards","0, 1, 10, 25, 50, 100 µM from the MDA stock, made fresh. They are boiled together with the samples"),
     st("Prepare (on the day)","Heat block","Set to 95 °C"),
@@ -3226,7 +3227,7 @@ const TEMPLATES={
     st("Read","Transfer","100 µL of the upper (butanol) phase into a 96-well POLYPROPYLENE plate: butanol attacks polystyrene"),
     st("Read","Absorbance","540 nm on the Tecan F200"),
     st("Analysis","MDA equivalents","Standard curve 0–100 µM; samples must fall inside it, otherwise dilute and repeat. Express as nmol MDA equivalents per mg protein (Lowry). TBARS is only semi-specific, so report as MDA equivalents")]},
-  abts:{name:"ABTS / TEAC (total antioxidant capacity)",method:"custom",label:"ABTS / TEAC",desc:"Decolourisation of the ABTS•⁺ radical cation by the sample, 5 min endpoint at 405 nm, against a Trolox standard curve. Radical made the day before.",tools:{protein:false,gel:false,images:false,solutions:true,stored:false},sols:["K₂S₂O₈ 140 mM","ABTS•⁺ stock (7 mM ABTS, 2.45 mM K₂S₂O₈)"],steps:()=>[
+  abts:{name:"ABTS / TEAC (total antioxidant capacity)",method:"custom",label:"ABTS / TEAC",desc:"Decolourisation of the ABTS•⁺ radical cation by the sample, 5 min endpoint at 405 nm, against a Trolox standard curve. Radical made the day before.",tools:{protein:true,gel:false,images:false,solutions:true,stored:false},sols:["K₂S₂O₈ 140 mM","ABTS•⁺ stock (7 mM ABTS, 2.45 mM K₂S₂O₈)"],steps:()=>[
     st("Day before · radical","K₂S₂O₈ stock","37.84 mg K₂S₂O₈ in 1 mL ddH₂O = 140 mM (see Recipes)"),
     st("Day before · radical","ABTS solution","1 ABTS tablet + 2.6 mL ddH₂O in a Falcon tube"),
     st("Day before · radical","Start the radical","Add 46 µL of 140 mM K₂S₂O₈ (→ 7 mM ABTS, 2.45 mM persulfate)"),
@@ -3961,6 +3962,10 @@ function mwCalc(){const f=$("#mw-f").value,out=$("#mw-out"),mo=$("#mw-mass");let
 ["#c-pct","#c-vol","#c-svol","#c-spct","#c-kitpct","#c-n","#c-dil","#c-dv","#c-c1","#c-v1","#c-c2","#c-v2"].forEach(s=>$(s).addEventListener("input",calc));
 
 /* ================= PROTEIN ASSAY (Lowry) ================= */
+const MP_M=new Set(["raw","curve"]);
+function isMp(A){return !!(A&&MP_M.has(A.method))}
+function mpDefault(){const p=S.prot||{};if(p.method==="protein"||p.method==="wb"||p.method==="elisa")return null;return /^(TBARS|ABTS)/i.test(p.templateName||"")?"curve":"raw"}
+function rawRef(A){return (A.samples||[]).map((s,i)=>({s,i})).filter(o=>/^(blank|control|kontrola|slijep|ctrl)/i.test((o.s.name||"").trim()))}
 function newAssay(){
   const a=newAssayBase();const m=a.method;
   if(m==="elisa"&&!assaysOf(S.prot.id).length){a.stds=["0","15.6","31.25","62.5","125","250","500","1000"].map(c=>({c,r:[]}));a.unit="pg/mL";a.runit="pg/mL";a.model="4pl";a.reps=2;a.samples.forEach(x=>x.r=[])}
@@ -3969,7 +3974,10 @@ function newAssay(){
 function newAssayBase(){
   const prev=assaysOf(S.prot.id)[0];
   const stds=prev&&prev.stds&&prev.stds.length?prev.stds.map(x=>({c:x.c,r:[]})):["0","50","100","200","300","400","500"].map(c=>({c,r:[]}));
-  return{id:uid(),protoId:S.prot.id,method:prev&&prev.method?prev.method:(S.prot.assayMethod||"lowry"),name:({lowry:"Lowry",bca:"BCA",bradford:"Bradford",direct:"Protein",elisa:"ELISA"})[prev&&prev.method?prev.method:(S.prot.assayMethod||"lowry")]+" assay",date:today(),note:"",unit:prev?prev.unit:((S.prot.assayMethod==="direct")?"mg/mL":"ug/mL"),model:prev?prev.model:"linear",blank:prev?prev.blank:"1",dil:prev&&prev.dil?prev.dil:"1",reps:prev&&prev.reps?prev.reps:3,runit:prev&&prev.runit?prev.runit:"mg/mL",stds,samples:Array.from({length:6},()=>({name:"",dil:"",r:[]}))};
+  const m0=prev&&prev.method?prev.method:(mpDefault()||S.prot.assayMethod||"lowry");const tn=/^TBARS/i.test(S.prot.templateName||"")?"µM MDA":/^ABTS/i.test(S.prot.templateName||"")?"µM Trolox":"";
+  if(!prev&&m0==="curve"&&tn){const r={id:uid(),protoId:S.prot.id,method:"curve",name:(/^TBARS/i.test(S.prot.templateName)?"TBARS":"ABTS")+" plate",date:today(),note:"",unit:"ug/mL",cunit:tn,model:"linear",blank:/^ABTS/i.test(S.prot.templateName||"")?"0":"1",dil:"1",reps:2,runit:"mg/mL",stds:(/^TBARS/i.test(S.prot.templateName)?["0","1","10","25","50","100"]:["0","0.25","0.5","1","1.5","2"].map(x=>String(+x*1000))).map(c=>({c,r:[]})),samples:Array.from({length:6},()=>({name:"",dil:"",r:[]}))};return r}
+  if(!prev&&m0==="raw"){return{id:uid(),protoId:S.prot.id,method:"raw",name:"Plate reading",date:today(),note:"",unit:"ug/mL",model:"linear",blank:"1",dil:"1",reps:2,runit:"mg/mL",rawMode:/^SOD/i.test(S.prot.templateName||"")?"ctrl":"minus",stds:[],samples:[{name:/^SOD/i.test(S.prot.templateName||"")?"Control":"Blank",dil:"",r:[]}].concat(Array.from({length:6},()=>({name:"",dil:"",r:[]})))}}
+  return{id:uid(),protoId:S.prot.id,method:m0,name:({lowry:"Lowry",bca:"BCA",bradford:"Bradford",direct:"Protein",elisa:"ELISA",curve:"Standard curve",raw:"Plate reading"})[m0]+(MP_M.has(m0)?"":" assay"),date:today(),note:"",unit:prev?prev.unit:((S.prot.assayMethod==="direct")?"mg/mL":"ug/mL"),model:prev?prev.model:"linear",blank:prev?prev.blank:"1",dil:prev&&prev.dil?prev.dil:"1",reps:prev&&prev.reps?prev.reps:3,runit:prev&&prev.runit?prev.runit:"mg/mL",stds,samples:Array.from({length:6},()=>({name:"",dil:"",r:[]}))};
 }
 function draftAssay(){const a=newAssay();a.draft=true;return a}
 function shapeAssay(A){
@@ -3979,7 +3987,7 @@ function shapeAssay(A){
   return A;
 }
 const RUNIT={"mg/mL":[1,"mg/mL"],"ug/mL":[1000,"µg/mL"],"ng/mL":[1e6,"ng/mL"],"pg/mL":[1e9,"pg/mL"]};
-function ru(){return RUNIT[S.assay.runit]||RUNIT["mg/mL"]}
+function ru(){const A=S.assay;if(A&&A.method==="curve")return [1,A.cunit||"units"];if(A&&A.method==="raw")return [1,(A.rawMode||"minus")==="mean"?"A":"ΔA"];return RUNIT[A.runit]||RUNIT["mg/mL"]}
 function fmtC(v){if(!Number.isFinite(v))return "—";const a=Math.abs(v);return v.toFixed(a>=100?0:a>=10?1:a>=1?2:3)}
 const repVals=r=>(r||[]).map(num).filter(Number.isFinite);
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN;
@@ -4040,7 +4048,14 @@ function fitCurve(pts,model){
   return f;
 }
 function assayCalc(A){
-  const toUgUl=A.unit==="mg/mL"?1:A.unit==="ng/mL"?1e-6:A.unit==="pg/mL"?1e-9:1/1000;
+  if(A.method==="raw"){const ref=rawRef(A);const rv=ref.map(o=>mean(repVals(o.s.r))).filter(Number.isFinite);const R0=rv.length?mean(rv):NaN;const mode=A.rawMode||"minus";
+    const smp=A.samples.map((s,i)=>{const v=repVals(s.r);const m=mean(v),cv=cvp(v);const dd=String(s.dil||"").trim()?num(s.dil):num(A.dil);const dil=Number.isFinite(dd)&&dd>0?dd:1;const isRef=ref.some(o=>o.i===i);
+      let conc=mode==="mean"?m:mode==="minus"?(m-R0):(R0-m);if(mode!=="mean"&&isRef)conc=NaN;let flag=null;
+      if(mode!=="mean"&&!Number.isFinite(R0)&&v.length)flag=`Name a row "${mode==="ctrl"?"Control":"Blank"}" to use it as the reference.`;
+      if(Number.isFinite(cv)&&cv>10)flag=(flag?flag+" ":"")+`Replicates differ (CV ${fmt(cv,0)}%).`;
+      return{name:s.name,v,m,cv,y:m,x:m,conc,dil,flag,bad:false,ref:isRef}});
+    return{stds:[],blank:0,pts:[],fit:null,smp,direct:true,raw:true,R0}}
+  const toUgUl=A.method==="curve"?1:A.unit==="mg/mL"?1:A.unit==="ng/mL"?1e-6:A.unit==="pg/mL"?1e-9:1/1000;
   const stds=A.stds.map(s=>{const v=repVals(s.r);return{c:num(s.c),v,m:mean(v),cv:cvp(v)}});
   const blanks=stds.filter(s=>s.c===0&&Number.isFinite(s.m));
   const blank=A.blank==="1"&&blanks.length?mean(blanks.map(s=>s.m)):0;
@@ -4073,29 +4088,31 @@ function fillAssay(){
   $("#assay-del").classList.remove("armed");$("#assay-del").textContent="Delete assay";S.plSel=new Set();S.plFill=false;
   renderAssayRows();renderAssay();
 }
-function unitLabel(){return S.assay.unit==="mg/mL"?"mg/mL":S.assay.unit==="ng/mL"?"ng/mL":S.assay.unit==="pg/mL"?"pg/mL":"µg/mL"}
+function unitLabel(){if(S.assay.method==="curve")return S.assay.cunit||"units";return S.assay.unit==="mg/mL"?"mg/mL":S.assay.unit==="ng/mL"?"ng/mL":S.assay.unit==="pg/mL"?"pg/mL":"µg/mL"}
 function niceMax(v){if(!(v>0))return 1;const e=Math.pow(10,Math.floor(Math.log10(v)));const f=v/e;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e}
 function renderChart(R){
   const box=$("#a-chart");const W=340,H=220,L=44,Rt=12,T=12,B=36;const pw=W-L-Rt,ph=H-T-B;
   if(!R.fit){box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Standard curve"><rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="none" class="ax"/><text x="${L+pw/2}" y="${T+ph/2}" text-anchor="middle" class="empty">Enter absorbances for at least 2 standards</text></svg>`;return}
   const sx=R.smp.filter(s=>Number.isFinite(s.x)&&Number.isFinite(s.y));
   const xm=niceMax(Math.max(R.fit.xmax,...sx.map(s=>s.x))),ym=niceMax(Math.max(R.fit.ymax,...sx.map(s=>s.y),0.01));
-  const X=x=>L+x/xm*pw,Y=y=>T+ph-Math.max(0,Math.min(y,ym))/ym*ph;
-  let g="";for(let i=0;i<=4;i++){const xv=xm*i/4,yv=ym*i/4;
+  const yl0=Math.min(0,R.fit.ymin,...sx.map(s=>s.y)),yl=yl0<0?-niceMax(-yl0):0,yh=Math.max(R.fit.ymax,...sx.map(s=>s.y))>0?ym:0,yr=(yh-yl)||1;
+  const X=x=>L+x/xm*pw,Y=y=>T+ph-(Math.max(yl,Math.min(y,yh))-yl)/yr*ph;
+  let g="";for(let i=0;i<=4;i++){const xv=xm*i/4,yv=yl+yr*i/4;
     g+=`<line class="gr" x1="${X(xv)}" y1="${T}" x2="${X(xv)}" y2="${T+ph}"/><text class="tk" x="${X(xv)}" y="${T+ph+14}" text-anchor="middle">${+xv.toPrecision(3)}</text>`;
-    g+=`<line class="gr" x1="${L}" y1="${Y(yv)}" x2="${L+pw}" y2="${Y(yv)}"/><text class="tk" x="${L-6}" y="${Y(yv)+4}" text-anchor="end">${+yv.toFixed(ym<1?2:1)}</text>`}
+    g+=`<line class="gr" x1="${L}" y1="${Y(yv)}" x2="${L+pw}" y2="${Y(yv)}"/><text class="tk" x="${L-6}" y="${Y(yv)+4}" text-anchor="end">${+yv.toFixed(yr<=2?2:1)}</text>`}
   let d="";const x0=Math.max(0,Math.min(R.fit.xmin,0)),x1=Math.max(R.fit.xmax,...sx.map(s=>s.x));
   for(let i=0;i<=60;i++){const x=x0+(x1-x0)*i/60;const y=R.fit.y(x);if(!Number.isFinite(y))continue;d+=(d?"L":"M")+X(x).toFixed(1)+" "+Y(y).toFixed(1)}
   const pts=R.pts.map(p=>`<circle class="pt" cx="${X(p.x)}" cy="${Y(p.y)}" r="4"/>`).join("");
   const sp=sx.map(s=>{const cx=X(s.x),cy=Y(s.y);return `<path class="sp${s.bad?" out":""}" d="M${cx} ${cy-5}L${cx+5} ${cy}L${cx} ${cy+5}L${cx-5} ${cy}Z"/>`}).join("");
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Standard curve"><line class="ax" x1="${L}" y1="${T+ph}" x2="${L+pw}" y2="${T+ph}"/><line class="ax" x1="${L}" y1="${T}" x2="${L}" y2="${T+ph}"/>${g}<path class="curve" d="${d}"/>${pts}${sp}
-    <text class="lbl" x="${L+pw/2}" y="${H-4}" text-anchor="middle">Protein (${unitLabel()})</text><text class="lbl" transform="translate(11 ${T+ph/2}) rotate(-90)" text-anchor="middle">Absorbance${R.blank?" − blank":""}</text></svg>`;
+    <text class="lbl" x="${L+pw/2}" y="${H-4}" text-anchor="middle">${S.assay.method==="curve"?"Standard":"Protein"} (${esc(unitLabel())})</text><text class="lbl" transform="translate(11 ${T+ph/2}) rotate(-90)" text-anchor="middle">Absorbance${R.blank?" − blank":""}</text></svg>`;
 }
 function renderAssay(){
-  const A=S.assay;if(!A)return;const R=assayCalc(A);const dir=A.method==="direct";
-  $('[data-ck="curve"]').hidden=dir;$('[data-ck="stds"]').hidden=dir;if(S.plateCtx!=="qpcr"){$("#plate-card").hidden=dir;if(!dir)renderPlate()}$("#a-unit2-wrap").hidden=!dir;
+  const A=S.assay;if(!A)return;const R=assayCalc(A);const dir=A.method==="direct",raw=A.method==="raw",cur=A.method==="curve";
+  $('[data-ck="curve"]').hidden=dir||raw;$('[data-ck="stds"]').hidden=dir||raw;if(S.plateCtx!=="qpcr"){$("#plate-card").hidden=dir;if(!dir)renderPlate()}$("#a-unit2-wrap").hidden=!dir;
+  $("#a-raw-w").hidden=!raw;$("#a-raw").value=A.rawMode||"minus";$("#a-cunit-w").hidden=!cur;$("#a-unit-w").hidden=cur;if(cur&&document.activeElement!==$("#a-cunit"))$("#a-cunit").value=A.cunit||"";$("#a-runit").closest("label").hidden=cur;
   const hasGel=hasGelTool();$(".sendbar #a-send").hidden=!hasGel;$("#a-gelnote").hidden=!hasGel;$("#a-exp").closest("label").hidden=true;
-  const wbable=!hasGel&&S.prot&&S.prot.method!=="elisa"&&A.method!=="elisa";$("#a-wb-w").hidden=!wbable;$("#a-wbgo").hidden=!wbable;$("#a-wbnote").hidden=!wbable;
+  const wbable=!hasGel&&S.prot&&S.prot.method!=="elisa"&&A.method!=="elisa"&&!isMp(A);$("#a-wb-w").hidden=!wbable;$("#a-wbgo").hidden=!wbable;$("#a-wbnote").hidden=!wbable;
   if(wbable)renderWbPick();
   $("#a-title").textContent=A.name||"Untitled";
   $("#a-sub").textContent=[A.date?new Date(A.date+"T12:00").toLocaleDateString("en-GB"):"",A.note].filter(Boolean).join(" · ");
@@ -4103,14 +4120,14 @@ function renderAssay(){
   const f=R.fit;
   if(f){const eq=f.model==="4pl"?`4PL: A at zero ${f.a.toPrecision(3)}, plateau ${f.d.toPrecision(3)}, EC50 ${f.c.toPrecision(3)} ${unitLabel()}, slope ${f.b.toPrecision(3)}`:f.model==="linear"?`y = ${f.m.toPrecision(4)}x ${f.b<0?"−":"+"} ${Math.abs(f.b).toPrecision(3)}`:`y = ${f.c2.toPrecision(3)}x² ${f.c1<0?"−":"+"} ${Math.abs(f.c1).toPrecision(4)}x ${f.c0<0?"−":"+"} ${Math.abs(f.c0).toPrecision(3)}`;
     const cls=f.r2>=.99?"ok":f.r2>=.98?"w":"bad";
-    $("#a-fit").innerHTML=`<span>${eq}</span><span class="${cls}">R² = ${fmt(f.r2,4)}</span>${R.blank?`<span class="muted">blank ${fmt(R.blank,3)}</span>`:""}${f.model==="linear"&&R.pts.length>=5&&f.r2<.99?`<span class="w">${A.method==="elisa"?"ELISA curves are sigmoid; try the 4-parameter logistic fit.":"Try the quadratic fit; Lowry curves often bend at high concentration."}</span>`:""}`}
+    $("#a-fit").innerHTML=`<span>${eq}</span><span class="${cls}">R² = ${fmt(f.r2,4)}</span>${R.blank?`<span class="muted">blank ${fmt(R.blank,3)}</span>`:""}${f.model==="linear"&&R.pts.length>=5&&f.r2<.99?`<span class="w">${A.method==="elisa"?"ELISA curves are sigmoid; try the 4-parameter logistic fit.":A.method==="curve"?"The points don't lie on a straight line; try the quadratic fit, or leave out the highest standard.":"Try the quadratic fit; Lowry curves often bend at high concentration."}</span>`:""}`}
   else $("#a-fit").innerHTML="";
   R.stds.forEach((s,i)=>{const el=$(`#as-${i}-m`);if(el)el.innerHTML=Number.isFinite(s.m)?fmt(s.m,3):""});
   const fl=[];
   R.smp.forEach((s,i)=>{const tr=$(`#ap-${i}`);if(!tr)return;
     tr.className=s.flag?(s.bad?"x":"w"):"";
     $(`#ap-${i}-m`).textContent=s.v.length?fmt(s.m,3):"";
-    $(`#ap-${i}-c`).textContent=s.v.length?(Number.isFinite(s.conc)?fmtC(s.conc*ru()[0]):f?"out":""):"";
+    $(`#ap-${i}-c`).textContent=s.ref?((A.rawMode||"minus")==="mean"?fmt(s.m,3):"reference"):s.v.length?(Number.isFinite(s.conc)?(raw?fmt(s.conc,3):fmtC(s.conc*ru()[0])):f?"out":""):"";
     if(s.v.length&&s.flag)fl.push(`<span class="${s.bad?"x":"w"}"><b>${esc(s.name||"Row "+(i+1))}:</b> ${esc(s.flag)}</span>`);
     else if(s.v.length&&f&&!Number.isFinite(s.conc))fl.push(`<span class="x"><b>${esc(s.name||"Row "+(i+1))}:</b> outside the curve</span>`)});
   R.stds.forEach((s,i)=>{if(Number.isFinite(s.cv)&&s.cv>10)fl.push(`<span class="w"><b>Standard ${esc(A.stds[i].c)}:</b> replicates differ (CV ${fmt(s.cv,0)}%)</span>`)});
@@ -4169,7 +4186,9 @@ $("#a-samples").addEventListener("click",e=>{const b=e.target.closest("[data-rm]
 $("#a-std-add").addEventListener("click",()=>{const n0=S.assay.stds.length;for(let k=0,K=Math.max(1,Math.min(200,parseInt($("#a-std-add-n").value)||1));k<K;k++)S.assay.stds.push({c:"",r:[]});queueSave("assays");renderAssayRows();renderAssay();$(`#as-${n0}-c`).focus()});
 $("#a-smp-add").addEventListener("click",()=>{const n0=S.assay.samples.length;for(let k=0,K=Math.max(1,Math.min(200,parseInt($("#a-smp-add-n").value)||1));k<K;k++)S.assay.samples.push({name:"",dil:"",r:[]});queueSave("assays");renderAssayRows();renderAssay();const e=$(`#ap-${n0}-n`);e&&e.focus()});
 $("#a-rep-add").addEventListener("click",()=>{S.assay.reps++;renderAssayRows();renderAssay();queueSave("assays")});
-$("#a-method").addEventListener("input",e=>{S.assay.method=e.target.value;if(e.target.value==="direct"&&!S.assay.runit)S.assay.runit=S.assay.unit;renderAssayRows();renderAssay();queueSave("assays")});
+$("#a-raw").addEventListener("input",e=>{S.assay.rawMode=e.target.value;if(e.target.value!=="mean"&&!rawRef(S.assay).length){S.assay.samples.unshift({name:e.target.value==="ctrl"?"Control":"Blank",dil:"",r:[]});renderAssayRows()}renderAssay();queueSave("assays")});
+$("#a-cunit").addEventListener("input",e=>{S.assay.cunit=e.target.value;renderAssayRows();renderAssay();queueSave("assays")});
+$("#a-method").addEventListener("input",e=>{S.assay.method=e.target.value;if(e.target.value==="curve"&&!S.assay.cunit)S.assay.cunit="µM";if(e.target.value==="direct"&&!S.assay.runit)S.assay.runit=S.assay.unit;renderAssayRows();renderAssay();queueSave("assays")});
 $("#a-unit2").addEventListener("input",e=>{S.assay.unit=e.target.value;S.assay.runit=e.target.value;$("#a-runit").value=e.target.value;renderAssay();queueSave("assays")});
 $("#a-exp").addEventListener("change",e=>{const x=Store.data.experiments[e.target.value];if(x){openExp(clone(x));renderAssayRows();renderAssay()}});
 armDelete("#a-smp-clear","Clear samples",()=>{S.assay.samples=Array.from({length:6},()=>({name:"",dil:"",r:[]}));renderAssayRows();renderAssay();queueSave("assays")});
@@ -5707,7 +5726,7 @@ $("#q-copy").addEventListener("click",async()=>{const R=qCalc();const L=[["Sampl
 
 /* ================= WB SAMPLES (link to protein concentration) ================= */
 function smNear(a){const me=S.prot,p=Store.data.protocols[a.protoId];if(!p||!me)return 0;const pj1=pj(me),pj2=pj(p);if(!pj1||pj1!==pj2)return 0;return (pf(p)||"")===(pf(me)||"")?2:1}
-function srcAssays(){const cur=S.prot.id;return Object.values(Store.data.assays).filter(a=>{const p=Store.data.protocols[a.protoId];return p&&a.method!=="elisa"&&p.method!=="elisa"&&(p.method==="protein"||a.protoId===cur||(p.tools||{}).protein&&p.method!=="wb")}).sort((a,b)=>{const fa=expFailed(Store.data.protocols[a.protoId]||{}),fb=expFailed(Store.data.protocols[b.protoId]||{});return (smNear(b)-smNear(a))||(fa-fb)||(b.updatedAt||0)-(a.updatedAt||0)})}
+function srcAssays(){const cur=S.prot.id;return Object.values(Store.data.assays).filter(a=>{const p=Store.data.protocols[a.protoId];return p&&a.method!=="elisa"&&!MP_M.has(a.method)&&p.method!=="elisa"&&(p.method==="protein"||a.protoId===cur||(p.tools||{}).protein&&p.method!=="wb")}).sort((a,b)=>{const fa=expFailed(Store.data.protocols[a.protoId]||{}),fb=expFailed(Store.data.protocols[b.protoId]||{});return (smNear(b)-smNear(a))||(fa-fb)||(b.updatedAt||0)-(a.updatedAt||0)})}
 function smState(){const p=S.prot;if(!p.smp||typeof p.smp!=="object")p.smp={src:"",picks:{},manual:[]};p.smp.picks=p.smp.picks||{};p.smp.manual=p.smp.manual||[];
   if(!p.smp.src){const L=srcAssays();if(L.length)p.smp.src=L[0].id}return p.smp}
 function smRows(){const st=smState();const rows=[];const A0=Store.data.assays[st.src];
