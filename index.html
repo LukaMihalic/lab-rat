@@ -643,6 +643,9 @@ nav.tabs button{position:relative}
 .isec .ihead .tag{flex:none}
 .imv{display:inline-flex;gap:2px;flex:none}.imv .btn{padding:4px 8px;font-size:12px;line-height:1;color:var(--muted)}.imv .btn:hover{color:var(--accent)}
 .isec:first-child .imv [data-a=secup],.isec:last-child .imv [data-a=secdn]{opacity:.3;pointer-events:none}
+.rced{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface-2)}.rced>summary{cursor:pointer;font:600 13.5px var(--sans);color:var(--accent);list-style:none}.rced[open]>summary{margin-bottom:10px}.rced[open]{display:flex;flex-direction:column;gap:10px}
+.rcitems{display:flex;flex-direction:column;gap:4px}.rcit{display:grid;grid-template-columns:auto 36px 1fr auto auto auto;gap:6px;align-items:center}.rcit input[type=color]{width:36px;height:30px;padding:2px;border-radius:6px}.rcit input[type=text]{padding:6px 8px}.rcit .n{font:12px var(--mono);color:var(--muted);white-space:nowrap}.rcit button{padding:4px 8px}
+.rcsmps{display:flex;flex-wrap:wrap;gap:4px 8px;max-height:220px;overflow:auto}.rcsmps label{display:flex;align-items:center;gap:5px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--surface);cursor:pointer}.rcsmps label.off{opacity:.5;text-decoration:line-through}.rcsmps input{width:auto;margin:0}
 .rcbox{overflow-x:auto;background:#fff;border-radius:10px;border:1px solid var(--line)}.rcbox svg{display:block;width:100%;max-width:900px;height:auto;margin:0 auto}
 details.igrp{border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
 details.igrp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;font-size:15.5px}
@@ -1398,7 +1401,14 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
     <div class="card collapsible" data-ck="rchart" id="rc-card">
       <div class="row chead" style="justify-content:space-between"><h2>Results chart</h2></div>
       <div class="row" style="justify-content:space-between;gap:8px"><div class="seg" id="rc-by" style="grid-template-columns:1fr 1fr;width:auto;min-width:240px"><button data-v="group" aria-pressed="true">By group</button><button data-v="sample" aria-pressed="false">Each sample</button></div>
-        <div class="row" style="gap:6px"><select id="rc-err" style="width:auto"><option value="sd">Error bars: SD</option><option value="sem">Error bars: SEM</option><option value="none">No error bars</option></select><button class="btn sm" id="rc-png">⬇ PNG</button></div></div>
+        <div class="row" style="gap:6px"><select id="rc-type" style="width:auto" aria-label="Chart type"><option value="bar">Bars</option><option value="dot">Dots + mean</option><option value="line">Line (means joined)</option></select><select id="rc-err" style="width:auto"><option value="sd">Error bars: SD</option><option value="sem">Error bars: SEM</option><option value="none">No error bars</option></select><button class="btn sm" id="rc-png">⬇ PNG</button></div></div>
+      <details class="rced" id="rc-ed"><summary>✎ Edit chart: title, axis, colours, order, samples</summary>
+        <div class="grid2"><label class="f">Title<input id="rc-title" type="text" placeholder="none"></label><label class="f">Y axis label<input id="rc-ylab" type="text" placeholder="auto"></label></div>
+        <div class="grid2"><label class="f">Y axis from<input id="rc-ymin" type="text" inputmode="decimal" placeholder="auto"></label><label class="f">Y axis to<input id="rc-ymax" type="text" inputmode="decimal" placeholder="auto"></label></div>
+        <div class="f" style="gap:6px"><b style="color:var(--ink);font-size:13px" id="rc-items-h">Groups</b><div id="rc-items" class="rcitems"></div></div>
+        <div class="f" style="gap:6px"><b style="color:var(--ink);font-size:13px">Samples in the analysis</b><span class="note" style="margin:0">Untick a sample to leave it out of the chart and the statistics (it stays in the table).</span><div id="rc-smps" class="rcsmps"></div></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn sm ghost" id="rc-reset">Reset chart settings</button></div>
+      </details>
       <p class="note" style="margin:0" id="rc-hint">Groups come from sample names without the leading number, e.g. "3. NCD+ CTR;FIZ" → "NCD+ CTR;FIZ".</p>
       <div class="rcbox" id="rc-box"></div>
       <div class="tablewrap"><table class="xl" id="rc-tab"></table></div>
@@ -4118,31 +4128,50 @@ function renderChart(R){
 }
 function rcGroupKey(n){n=String(n||"").trim();const g=n.replace(/^\s*\d+\s*[.)\-:]?\s*/,"").replace(/[\s_-]+\d+$/,"").trim();return g||n}
 function rcData(){const A=S.assay;if(!A)return null;const R=assayCalc(A);const raw=A.method==="raw";const f=raw?1:ru()[0];
-  const rows=R.smp.filter(s=>!s.ref&&(s.name||"").trim()&&Number.isFinite(s.conc)).map(s=>({name:s.name.trim(),v:s.conc*f}));
+  const rows=R.smp.map((s,i)=>({s,i})).filter(o=>!o.s.ref&&(o.s.name||"").trim()&&Number.isFinite(o.s.conc)&&!(A.samples[o.i]&&A.samples[o.i].ex)).map(o=>({name:o.s.name.trim(),v:o.s.conc*f}));
   const P=A.plate&&A.plate.w?A.plate.w:{};const colOf={};Object.values(P).forEach(w=>{if(w&&w.label&&w.color)colOf[w.label.trim()]=w.color});
   const by=A.chartBy||"group";let items;
   if(by==="group"){const m=new Map();rows.forEach(r=>{const k=rcGroupKey(r.name);if(!m.has(k))m.set(k,{label:k,vals:[],color:colOf[r.name]});m.get(k).vals.push(r.v)});items=[...m.values()]}
   else items=rows.map(r=>({label:r.name,vals:[r.v],color:colOf[r.name]}));
+  const CF=(A.chart&&A.chart.items)||{};items.forEach(it=>{it.key=it.label;const c=CF[it.key]||{};if(c.color)it.color=c.color;if(c.label)it.label=c.label;it.hide=!!c.hide;it.ord=Number.isFinite(c.order)?c.order:1e9});
+  items=items.map((x,i)=>Object.assign(x,{i0:i,color:x.color||RC_PAL[i%RC_PAL.length]})).sort((a,b)=>(a.ord-b.ord)||(a.i0-b.i0));const allItems=items;items=items.filter(x=>!x.hide);
   items.forEach(it=>{const n=it.vals.length,mu=it.vals.reduce((a,b)=>a+b,0)/n;const sd=n>1?Math.sqrt(it.vals.reduce((a,b)=>a+(b-mu)**2,0)/(n-1)):NaN;Object.assign(it,{n,mean:mu,sd,sem:n>1?sd/Math.sqrt(n):NaN})});
-  return {items,unit:ru()[1],by,raw}}
+  const ch=A.chart||{};return {items,allItems,unit:ru()[1],by,raw,type:ch.type||"bar",title:ch.title||"",ylab:ch.ylab||"",ymin:num(ch.ymin),ymax:num(ch.ymax)}}
 const RC_PAL=["#2F6FD8","#D6452F","#2E9C5A","#8A4BD1","#E0891E","#1E9AA8","#D04A8C","#6B7480","#8C9BA5","#B5530F"];
-function rcSVG(d,err){const it=d.items;const W=Math.max(560,Math.min(1100,70*it.length+120)),H=360,L=64,Rm=16,T=18,B=it.length>4||it.some(x=>x.label.length>8)?96:40;const pw=W-L-Rm,ph=H-T-B;
+function rcSVG(d,err){const it=d.items;const W=Math.max(560,Math.min(1100,70*it.length+120)),H=d.title?390:360,L=64,Rm=16,T=d.title?48:18,B=it.length>4||it.some(x=>x.label.length>8)?96:40;const pw=W-L-Rm,ph=H-T-B;
   const hi=Math.max(0,...it.map(x=>Math.max(x.mean+(err==="none"||!Number.isFinite(x[err])?0:x[err]),...x.vals)));const lo=Math.min(0,...it.map(x=>Math.min(x.mean-(err==="none"||!Number.isFinite(x[err])?0:x[err]),...x.vals)));
-  const nice=v=>{if(v<=0)return 0;const p=Math.pow(10,Math.floor(Math.log10(v)));const m=v/p;return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p};const yh=nice(hi*1.08)||1,yl=lo<0?-nice(-lo*1.08):0;const Y=v=>T+ph-(v-yl)/(yh-yl)*ph;
-  const bw=pw/it.length,bar=Math.min(56,bw*0.62);let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Arial, sans-serif"><rect width="${W}" height="${H}" fill="#fff"/>`;
+  const nice=v=>{if(v<=0)return 0;const p=Math.pow(10,Math.floor(Math.log10(v)));const m=v/p;return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p};let yh=nice(hi*1.08)||1,yl=lo<0?-nice(-lo*1.08):0;if(Number.isFinite(d.ymax))yh=d.ymax;if(Number.isFinite(d.ymin))yl=d.ymin;if(yh<=yl)yh=yl+1;const Y=v=>T+ph-(v-yl)/(yh-yl)*ph;
+  const bw=pw/it.length,bar=Math.min(56,bw*0.62);let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Arial, sans-serif"><rect width="${W}" height="${H}" fill="#fff"/>${d.title?`<text x="${W/2}" y="26" font-size="16" font-weight="700" fill="#111" text-anchor="middle">${esc(d.title)}</text>`:""}`;
   for(let i=0;i<=5;i++){const v=yl+(yh-yl)*i/5;const y=Y(v);s+=`<line x1="${L}" x2="${W-Rm}" y1="${y}" y2="${y}" stroke="#e3e7ea"/><text x="${L-6}" y="${y+4}" font-size="11" fill="#555" text-anchor="end">${+v.toPrecision(3)}</text>`}
   s+=`<line x1="${L}" x2="${L}" y1="${T}" y2="${T+ph}" stroke="#888"/><line x1="${L}" x2="${W-Rm}" y1="${Y(0)}" y2="${Y(0)}" stroke="#888"/>`;
-  s+=`<text transform="translate(16 ${T+ph/2}) rotate(-90)" font-size="12" fill="#333" text-anchor="middle">${esc(d.unit)}${d.by==="group"&&err!=="none"?` (mean ± ${err.toUpperCase()})`:""}</text>`;
-  it.forEach((x,i)=>{const cx=L+bw*(i+.5),c=x.color||RC_PAL[i%RC_PAL.length];const y0=Y(0),y1=Y(x.mean);s+=`<rect x="${cx-bar/2}" y="${Math.min(y0,y1)}" width="${bar}" height="${Math.max(1,Math.abs(y1-y0))}" fill="${c}" fill-opacity=".85" rx="2"/>`;
+  s+=`<text transform="translate(16 ${T+ph/2}) rotate(-90)" font-size="12" fill="#333" text-anchor="middle">${esc(d.ylab||d.unit)}${!d.ylab&&d.by==="group"&&err!=="none"?` (mean ± ${err.toUpperCase()})`:""}</text>`;
+  const clip=v=>Math.max(T,Math.min(T+ph,v));let line="";
+  it.forEach((x,i)=>{const cx=L+bw*(i+.5),c=x.color||RC_PAL[i%RC_PAL.length];const y0=clip(Y(Math.max(yl,0))),y1=clip(Y(x.mean));
+    if(d.type==="bar")s+=`<rect x="${cx-bar/2}" y="${Math.min(y0,y1)}" width="${bar}" height="${Math.max(1,Math.abs(y1-y0))}" fill="${c}" fill-opacity=".85" rx="2"/>`;
+    else if(d.type==="dot")s+=`<line x1="${cx-bar/2}" x2="${cx+bar/2}" y1="${y1}" y2="${y1}" stroke="${c}" stroke-width="3"/>`;
+    else{line+=`${line?"L":"M"}${cx},${y1}`;s+=`<circle cx="${cx}" cy="${y1}" r="5" fill="${c}"/>`}
     const e=err==="none"?NaN:x[err];if(Number.isFinite(e)&&e>0){s+=`<line x1="${cx}" x2="${cx}" y1="${Y(x.mean+e)}" y2="${Y(x.mean-e)}" stroke="#222" stroke-width="1.3"/><line x1="${cx-8}" x2="${cx+8}" y1="${Y(x.mean+e)}" y2="${Y(x.mean+e)}" stroke="#222" stroke-width="1.3"/><line x1="${cx-8}" x2="${cx+8}" y1="${Y(x.mean-e)}" y2="${Y(x.mean-e)}" stroke="#222" stroke-width="1.3"/>`}
-    if(x.n>1)x.vals.forEach((v,k)=>{const jx=cx+((k%5)-2)*Math.min(5,bar/8);s+=`<circle cx="${jx}" cy="${Y(v)}" r="3" fill="#fff" stroke="#222" stroke-width="1"/>`});
+    if(x.n>1&&d.type!=="line")x.vals.forEach((v,k)=>{const jx=cx+((k%5)-2)*Math.min(d.type==="dot"?7:5,bar/8);s+=d.type==="dot"?`<circle cx="${jx}" cy="${clip(Y(v))}" r="4" fill="${c}" fill-opacity=".75" stroke="#222" stroke-width=".8"/>`:`<circle cx="${jx}" cy="${clip(Y(v))}" r="3" fill="#fff" stroke="#222" stroke-width="1"/>`});
     const lb=esc(x.label.length>22?x.label.slice(0,21)+"…":x.label);s+=B>40?`<text transform="translate(${cx+4} ${T+ph+12}) rotate(-35)" font-size="11" fill="#333" text-anchor="end">${lb}</text>`:`<text x="${cx}" y="${T+ph+16}" font-size="11" fill="#333" text-anchor="middle">${lb}</text>`});
-  return s+`</svg>`}
-function renderRChart(){const c=$("#rc-card");if(!c||!S.assay)return;const d=rcData();const err=S.assay.chartErr||"sd";$$("#rc-by button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===d.by)));$("#rc-err").value=err;$("#rc-hint").hidden=d.by!=="group";
+  if(line)s+=`<path d="${line}" fill="none" stroke="#555" stroke-width="1.6"/>`;return s+`</svg>`}
+function renderRChart(){const c=$("#rc-card");if(!c||!S.assay)return;const d=rcData();const A=S.assay,ch=A.chart||{};
+  $("#rc-type").value=d.type;["title","ylab","ymin","ymax"].forEach(k=>{const i=$("#rc-"+k);if(document.activeElement!==i)i.value=ch[k]||""});
+  if(!$("#rc-items").contains(document.activeElement)){$("#rc-items-h").textContent=d.by==="group"?"Groups":"Samples";
+    $("#rc-items").innerHTML=d.allItems.map((x,i)=>`<div class="rcit" data-k="${esc(x.key)}"><input type="checkbox" data-rk="show"${x.hide?"":" checked"} title="Show in chart"><input type="color" data-rk="color" value="${x.color||RC_PAL[i%RC_PAL.length]}"><input type="text" data-rk="label" value="${esc(x.label)}"><span class="n">n=${x.vals.length}</span><button class="btn sm ghost" data-rmv="-1" ${i?"":"disabled"} aria-label="Move up">↑</button><button class="btn sm ghost" data-rmv="1" ${i<d.allItems.length-1?"":"disabled"} aria-label="Move down">↓</button></div>`).join("")||`<span class="note">Nothing yet.</span>`}
+  {const R=assayCalc(A);$("#rc-smps").innerHTML=R.smp.map((x,i)=>({x,i})).filter(o=>!o.x.ref&&(o.x.name||"").trim()&&o.x.v.length).map(o=>{const ex=!!(A.samples[o.i]&&A.samples[o.i].ex);return `<label class="${ex?"off":""}"><input type="checkbox" data-si="${o.i}"${ex?"":" checked"}>${esc(o.x.name)}</label>`}).join("")||`<span class="note">No samples yet.</span>`}const err=S.assay.chartErr||"sd";$$("#rc-by button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===d.by)));$("#rc-err").value=err;$("#rc-hint").hidden=d.by!=="group";
   if(!d.items.length){$("#rc-box").innerHTML=`<p class="note" style="margin:0">Enter sample names and readings above and the chart appears here.</p>`;$("#rc-tab").innerHTML="";$("#rc-png").disabled=true;return}
   $("#rc-png").disabled=false;$("#rc-box").innerHTML=rcSVG(d,err);const f=v=>Number.isFinite(v)?+v.toPrecision(4):"";
   $("#rc-tab").innerHTML=`<thead><tr><th>${d.by==="group"?"Group":"Sample"}</th><th style="text-align:right">n</th><th style="text-align:right">Mean</th><th style="text-align:right">SD</th><th style="text-align:right">SEM</th></tr></thead><tbody>${d.items.map(x=>`<tr><td style="font-family:var(--sans)">${esc(x.label)}</td><td class="o">${x.n}</td><td class="o v">${f(x.mean)}</td><td class="o">${f(x.sd)}</td><td class="o">${f(x.sem)}</td></tr>`).join("")}</tbody>`}
 $("#rc-by").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!S.assay)return;S.assay.chartBy=b.dataset.v;queueSave("assays");renderRChart()});
+const rcSet=(k,v)=>{const A=S.assay;if(!A)return;A.chart=A.chart||{};if(v===""||v==null)delete A.chart[k];else A.chart[k]=v;queueSave("assays");renderRChart()};
+$("#rc-type").addEventListener("input",e=>rcSet("type",e.target.value));
+["title","ylab","ymin","ymax"].forEach(k=>$("#rc-"+k).addEventListener("input",e=>rcSet(k,e.target.value.trim())));
+$("#rc-reset").addEventListener("click",()=>{if(!S.assay)return;delete S.assay.chart;queueSave("assays");renderRChart();setStatus("Chart settings reset")});
+$("#rc-smps").addEventListener("change",e=>{const i=+e.target.dataset.si;const A=S.assay;if(!A||!A.samples[i])return;if(e.target.checked)delete A.samples[i].ex;else A.samples[i].ex=true;queueSave("assays");renderRChart();try{renderAssay()}catch(er){}});
+const rcItem=(k,fn)=>{const A=S.assay;A.chart=A.chart||{};A.chart.items=A.chart.items||{};A.chart.items[k]=A.chart.items[k]||{};fn(A.chart.items[k]);queueSave("assays")};
+$("#rc-items").addEventListener("input",e=>{const r=e.target.closest(".rcit");if(!r)return;const k=r.dataset.k,f=e.target.dataset.rk;if(f==="color")rcItem(k,c=>c.color=e.target.value);else if(f==="label")rcItem(k,c=>{const v=e.target.value.trim();if(v&&v!==k)c.label=v;else delete c.label});else return;const d=rcData();$("#rc-box").innerHTML=rcSVG(d,S.assay.chartErr||"sd")});
+$("#rc-items").addEventListener("change",e=>{const r=e.target.closest(".rcit");if(!r)return;if(e.target.dataset.rk==="show"){rcItem(r.dataset.k,c=>c.hide=!e.target.checked);renderRChart()}else if(e.target.dataset.rk==="label")renderRChart()});
+$("#rc-items").addEventListener("click",e=>{const b=e.target.closest("[data-rmv]");if(!b)return;const d=rcData();const keys=d.allItems.map(x=>x.key);const i=keys.indexOf(b.closest(".rcit").dataset.k),j=i+ +b.dataset.rmv;if(j<0||j>=keys.length)return;[keys[i],keys[j]]=[keys[j],keys[i]];keys.forEach((k,o)=>rcItem(k,c=>c.order=o));renderRChart()});
 $("#rc-err").addEventListener("input",e=>{if(!S.assay)return;S.assay.chartErr=e.target.value;queueSave("assays");renderRChart()});
 $("#rc-png").addEventListener("click",async()=>{const d=rcData();if(!d||!d.items.length)return;const svg=rcSVG(d,S.assay.chartErr||"sd");const img=new Image();const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
   try{await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});const c=document.createElement("canvas");c.width=img.width*3;c.height=img.height*3;const g=c.getContext("2d");g.scale(3,3);g.drawImage(img,0,0);const blob=await new Promise(ok=>c.toBlob(ok,"image/png"));
