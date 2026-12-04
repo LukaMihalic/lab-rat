@@ -4831,19 +4831,19 @@ function plFs(l){const t=plToks(l);if(!t.length)return 20;const mx=Math.max(...t
   return Math.max(11,Math.min(26,76/(cap*0.62),74/(lines*1.12))).toFixed(1)}
 function plateHTML(){const P=plate();const [R,C]=PL_FMT[P.fmt]||PL_FMT["96"];const e=esc;const A=S.plateCtx==="qpcr"?null:S.assay;
   const ink=c=>{if(!c)return "#fff";const h=c.replace("#","");if(h.length<6)return "#fff";const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return (0.299*r+0.587*g+0.114*b)>185?"#111":"#fff"};
+  const maxW=Math.min(267,Math.round(150*(C+0.6)/(R+0.6)));const cellMM=(maxW-6-6-1.4*C)/C;
   let g=`<span></span>`;for(let c=1;c<=C;c++)g+=`<b class="pp-h">${c}</b>`;
   for(let r=0;r<R;r++){const L=String.fromCharCode(65+r);g+=`<b class="pp-h">${L}</b>`;for(let c=1;c<=C;c++){const w=P.w[L+c]||{};const set=!!(w.label||w.color);
-    g+=`<div class="pp-w${set?" set":""}" style="${set?`background:${w.color||"#8a96a0"};color:${ink(w.color)}`:""}"><span style="--fs:${plFs(w.label)}cqw">${w.label?plBreak(w.label):""}</span></div>`}}
+    g+=`<div class="pp-w${set?" set":""}" style="${set?`background:${w.color||"#8a96a0"};color:${ink(w.color)}`:""}"><span style="font-size:${(cellMM*plFs(w.label)/100).toFixed(2)}mm">${w.label?plBreak(w.label):""}</span></div>`}}
   const groups={};Object.keys(P.w).forEach(id=>{const w=P.w[id];if(!(w&&(w.label||w.color)))return;const k=(w.color||"")+"|"+(w.label||"");(groups[k]=groups[k]||{c:w.color,l:w.label,n:0}).n++});
   const GV=Object.values(groups);const leg=GV.length<=12?GV.map(x=>`<span><i style="background:${x.c||"#8a96a0"}"></i>${e(x.l||"unnamed")} ×${x.n}</span>`).join(""):"";
   const sub=[S.prot&&S.prot.name,A&&A.name,A&&A.date?new Date(A.date+"T12:00").toLocaleDateString("en-GB"):""].filter(Boolean).join(" · ");
-  const maxW=Math.min(267,Math.round(150*(C+0.6)/(R+0.6)));
   return `<style>@page{size:A4 landscape;margin:10mm}.pp{font:10pt/1.3 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pp h1{font-size:15pt;margin:0 0 2px}.pp .s{color:#555;margin:0 0 6px}
   .pp-p{display:grid;grid-template-columns:6mm repeat(${C},minmax(0,1fr));gap:1.4mm;align-items:center;width:${maxW}mm;max-width:100%;margin:0 auto;padding:3mm 4mm 4mm 2mm;border:1px solid #c9d2d8;border-radius:5mm;background:#f3f6f8;box-sizing:border-box}
   .pp-h{font:600 9pt ui-monospace,Menlo,Consolas,monospace;color:#66737b;text-align:center}
-  .pp-w{aspect-ratio:1;border-radius:50%;border:1.2px solid #b9c4cb;background:#fff;display:grid;place-items:center;container-type:inline-size;overflow:hidden;font-weight:700}
+  .pp-w{aspect-ratio:1;border-radius:50%;border:1.2px solid #b9c4cb;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:700}
   .pp-w.set{border-color:transparent}
-  .pp-w span{max-width:84%;max-height:84%;overflow:hidden;line-height:1.05;text-align:center;overflow-wrap:anywhere;font-size:var(--fs,20cqw);letter-spacing:-.02em}
+  .pp-w span{max-width:84%;max-height:84%;overflow:hidden;line-height:1.05;text-align:center;overflow-wrap:anywhere;letter-spacing:-.02em}
   .pp .lg{display:flex;flex-wrap:wrap;gap:3px 14px;margin:7px auto 0;width:${maxW}mm;max-width:100%;font-size:9pt}.pp .lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}.pp .ft{margin:6px auto 0;width:${maxW}mm;max-width:100%;color:#777;font-size:8pt}</style>
     <div class="pp"><h1>Plate layout</h1><p class="s">${e(sub)} · ${R*C}-well plate</p><div class="pp-p">${g}</div><div class="lg">${leg}</div><div class="ft">Lab Rat · printed ${new Date().toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}</div></div>`}
 function renderPlate(){
