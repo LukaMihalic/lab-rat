@@ -3964,7 +3964,7 @@ function mwCalc(){const f=$("#mw-f").value,out=$("#mw-out"),mo=$("#mw-mass");let
 /* ================= PROTEIN ASSAY (Lowry) ================= */
 const MP_M=new Set(["raw","curve"]);
 function isMp(A){return !!(A&&MP_M.has(A.method))}
-function mpDefault(){const p=S.prot||{};if(p.method==="protein"||p.method==="wb"||p.method==="elisa")return null;return /^(TBARS|ABTS)/i.test(p.templateName||"")?"curve":"raw"}
+function mpDefault(){const p=S.prot||{};if(p.method==="protein"||p.method==="wb"||p.method==="elisa")return null;return /^TBARS/i.test(p.templateName||"")?"curve":"raw"}
 function rawRef(A){return (A.samples||[]).map((s,i)=>({s,i})).filter(o=>/^(blank|control|kontrola|slijep|ctrl)/i.test((o.s.name||"").trim()))}
 function newAssay(){
   const a=newAssayBase();const m=a.method;
@@ -3976,7 +3976,7 @@ function newAssayBase(){
   const stds=prev&&prev.stds&&prev.stds.length?prev.stds.map(x=>({c:x.c,r:[]})):["0","50","100","200","300","400","500"].map(c=>({c,r:[]}));
   const m0=prev&&prev.method?prev.method:(mpDefault()||S.prot.assayMethod||"lowry");const tn=/^TBARS/i.test(S.prot.templateName||"")?"µM MDA":/^ABTS/i.test(S.prot.templateName||"")?"µM Trolox":"";
   if(!prev&&m0==="curve"&&tn){const r={id:uid(),protoId:S.prot.id,method:"curve",name:(/^TBARS/i.test(S.prot.templateName)?"TBARS":"ABTS")+" plate",date:today(),note:"",unit:"ug/mL",cunit:tn,model:"linear",blank:/^ABTS/i.test(S.prot.templateName||"")?"0":"1",dil:"1",reps:2,runit:"mg/mL",stds:(/^TBARS/i.test(S.prot.templateName)?["0","1","10","25","50","100"]:["0","0.25","0.5","1","1.5","2"].map(x=>String(+x*1000))).map(c=>({c,r:[]})),samples:Array.from({length:6},()=>({name:"",dil:"",r:[]}))};return r}
-  if(!prev&&m0==="raw"){return{id:uid(),protoId:S.prot.id,method:"raw",name:"Plate reading",date:today(),note:"",unit:"ug/mL",model:"linear",blank:"1",dil:"1",reps:2,runit:"mg/mL",rawMode:/^SOD/i.test(S.prot.templateName||"")?"ctrl":"minus",stds:[],samples:[{name:/^SOD/i.test(S.prot.templateName||"")?"Control":"Blank",dil:"",r:[]}].concat(Array.from({length:6},()=>({name:"",dil:"",r:[]})))}}
+  if(!prev&&m0==="raw"){return{id:uid(),protoId:S.prot.id,method:"raw",name:"Plate reading",date:today(),note:"",unit:"ug/mL",model:"linear",blank:"1",dil:"1",reps:2,runit:"mg/mL",rawMode:/^(SOD|ABTS)/i.test(S.prot.templateName||"")?"ctrl":"minus",stds:[],samples:[{name:/^SOD/i.test(S.prot.templateName||"")?"Control":"Blank",dil:"",r:[]}].concat(Array.from({length:6},()=>({name:"",dil:"",r:[]})))}}
   return{id:uid(),protoId:S.prot.id,method:m0,name:({lowry:"Lowry",bca:"BCA",bradford:"Bradford",direct:"Protein",elisa:"ELISA",curve:"Standard curve",raw:"Plate reading"})[m0]+(MP_M.has(m0)?"":" assay"),date:today(),note:"",unit:prev?prev.unit:((S.prot.assayMethod==="direct")?"mg/mL":"ug/mL"),model:prev?prev.model:"linear",blank:prev?prev.blank:"1",dil:prev&&prev.dil?prev.dil:"1",reps:prev&&prev.reps?prev.reps:3,runit:prev&&prev.runit?prev.runit:"mg/mL",stds,samples:Array.from({length:6},()=>({name:"",dil:"",r:[]}))};
 }
 function draftAssay(){const a=newAssay();a.draft=true;return a}
