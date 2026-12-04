@@ -646,7 +646,7 @@ nav.tabs button{position:relative}
 .rced{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface-2)}.rced>summary{cursor:pointer;font:600 13.5px var(--sans);color:var(--accent);list-style:none}.rced[open]>summary{margin-bottom:10px}.rced[open]{display:flex;flex-direction:column;gap:10px}
 .rcitems{display:flex;flex-direction:column;gap:4px}.rcit{display:grid;grid-template-columns:auto 36px 1fr auto auto auto;gap:6px;align-items:center}.rcit input[type=color]{width:36px;height:30px;padding:2px;border-radius:6px}.rcit input[type=text]{padding:6px 8px}.rcit .n{font:12px var(--mono);color:var(--muted);white-space:nowrap}.rcit button{padding:4px 8px}
 .rcsmps{display:flex;flex-wrap:wrap;gap:4px 8px;max-height:220px;overflow:auto}.rcsmps label{display:flex;align-items:center;gap:5px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--surface);cursor:pointer}.rcsmps label.off{opacity:.5;text-decoration:line-through}.rcsmps input{width:auto;margin:0}
-.rcbox{overflow-x:auto;background:#fff;border-radius:10px;border:1px solid var(--line)}.rcbox svg{display:block;width:100%;max-width:900px;height:auto;margin:0 auto}
+.rcbox{overflow-x:auto;background:#fff;border-radius:10px;border:1px solid var(--line)}.rcbox .rcpt{cursor:help}.rcbox .rcpt:hover{stroke-width:2.2}.rcbox svg{display:block;width:100%;max-width:900px;height:auto;margin:0 auto}
 details.igrp{border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
 details.igrp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;font-size:15.5px}
 details.igrp>summary::-webkit-details-marker{display:none}
@@ -4131,8 +4131,8 @@ function rcData(){const A=S.assay;if(!A)return null;const R=assayCalc(A);const r
   const rows=R.smp.map((s,i)=>({s,i})).filter(o=>!o.s.ref&&(o.s.name||"").trim()&&Number.isFinite(o.s.conc)&&!(A.samples[o.i]&&A.samples[o.i].ex)).map(o=>({name:o.s.name.trim(),v:o.s.conc*f}));
   const P=A.plate&&A.plate.w?A.plate.w:{};const colOf={};Object.values(P).forEach(w=>{if(w&&w.label&&w.color)colOf[w.label.trim()]=w.color});
   const by=A.chartBy||"group";let items;
-  if(by==="group"){const m=new Map();rows.forEach(r=>{const k=rcGroupKey(r.name);if(!m.has(k))m.set(k,{label:k,vals:[],color:colOf[r.name]});m.get(k).vals.push(r.v)});items=[...m.values()]}
-  else items=rows.map(r=>({label:r.name,vals:[r.v],color:colOf[r.name]}));
+  if(by==="group"){const m=new Map();rows.forEach(r=>{const k=rcGroupKey(r.name);if(!m.has(k))m.set(k,{label:k,vals:[],names:[],color:colOf[r.name]});m.get(k).vals.push(r.v);m.get(k).names.push(r.name)});items=[...m.values()]}
+  else items=rows.map(r=>({label:r.name,vals:[r.v],names:[r.name],color:colOf[r.name]}));
   const CF=(A.chart&&A.chart.items)||{};items.forEach(it=>{it.key=it.label;const c=CF[it.key]||{};if(c.color)it.color=c.color;if(c.label)it.label=c.label;it.hide=!!c.hide;it.ord=Number.isFinite(c.order)?c.order:1e9});
   items=items.map((x,i)=>Object.assign(x,{i0:i,color:x.color||RC_PAL[i%RC_PAL.length]})).sort((a,b)=>(a.ord-b.ord)||(a.i0-b.i0));const allItems=items;items=items.filter(x=>!x.hide);
   items.forEach(it=>{const n=it.vals.length,mu=it.vals.reduce((a,b)=>a+b,0)/n;const sd=n>1?Math.sqrt(it.vals.reduce((a,b)=>a+(b-mu)**2,0)/(n-1)):NaN;Object.assign(it,{n,mean:mu,sd,sem:n>1?sd/Math.sqrt(n):NaN})});
@@ -4147,11 +4147,12 @@ function rcSVG(d,err){const it=d.items;const W=Math.max(560,Math.min(1100,70*it.
   s+=`<text transform="translate(16 ${T+ph/2}) rotate(-90)" font-size="12" fill="#333" text-anchor="middle">${esc(d.ylab||d.unit)}${!d.ylab&&d.by==="group"&&err!=="none"?` (mean ± ${err.toUpperCase()})`:""}</text>`;
   const clip=v=>Math.max(T,Math.min(T+ph,v));let line="";
   it.forEach((x,i)=>{const cx=L+bw*(i+.5),c=x.color||RC_PAL[i%RC_PAL.length];const y0=clip(Y(Math.max(yl,0))),y1=clip(Y(x.mean));
-    if(d.type==="bar")s+=`<rect x="${cx-bar/2}" y="${Math.min(y0,y1)}" width="${bar}" height="${Math.max(1,Math.abs(y1-y0))}" fill="${c}" fill-opacity=".85" rx="2"/>`;
-    else if(d.type==="dot")s+=`<line x1="${cx-bar/2}" x2="${cx+bar/2}" y1="${y1}" y2="${y1}" stroke="${c}" stroke-width="3"/>`;
-    else{line+=`${line?"L":"M"}${cx},${y1}`;s+=`<circle cx="${cx}" cy="${y1}" r="5" fill="${c}"/>`}
+    const gt=`<title>${esc(x.label)}: mean ${+x.mean.toPrecision(4)}${Number.isFinite(x.sd)?` ± ${+x.sd.toPrecision(3)} SD`:""}, n=${x.n}${x.n===1&&x.names?` (${esc(x.names[0])})`:""}</title>`;
+    if(d.type==="bar")s+=`<rect x="${cx-bar/2}" y="${Math.min(y0,y1)}" width="${bar}" height="${Math.max(1,Math.abs(y1-y0))}" fill="${c}" fill-opacity=".85" rx="2">${gt}</rect>`;
+    else if(d.type==="dot")s+=`<line x1="${cx-bar/2}" x2="${cx+bar/2}" y1="${y1}" y2="${y1}" stroke="${c}" stroke-width="3">${gt}</line>`;
+    else{line+=`${line?"L":"M"}${cx},${y1}`;s+=`<circle class="rcpt" cx="${cx}" cy="${y1}" r="5" fill="${c}">${gt}</circle>`}
     const e=err==="none"?NaN:x[err];if(Number.isFinite(e)&&e>0){s+=`<line x1="${cx}" x2="${cx}" y1="${Y(x.mean+e)}" y2="${Y(x.mean-e)}" stroke="#222" stroke-width="1.3"/><line x1="${cx-8}" x2="${cx+8}" y1="${Y(x.mean+e)}" y2="${Y(x.mean+e)}" stroke="#222" stroke-width="1.3"/><line x1="${cx-8}" x2="${cx+8}" y1="${Y(x.mean-e)}" y2="${Y(x.mean-e)}" stroke="#222" stroke-width="1.3"/>`}
-    if(x.n>1&&d.type!=="line")x.vals.forEach((v,k)=>{const jx=cx+((k%5)-2)*Math.min(d.type==="dot"?7:5,bar/8);s+=d.type==="dot"?`<circle cx="${jx}" cy="${clip(Y(v))}" r="4" fill="${c}" fill-opacity=".75" stroke="#222" stroke-width=".8"/>`:`<circle cx="${jx}" cy="${clip(Y(v))}" r="3" fill="#fff" stroke="#222" stroke-width="1"/>`});
+    if(x.n>1&&d.type!=="line")x.vals.forEach((v,k)=>{const jx=cx+((k%5)-2)*Math.min(d.type==="dot"?7:5,bar/8);const tt=`<title>${esc((x.names&&x.names[k])||"")}: ${+v.toPrecision(4)}</title>`;s+=d.type==="dot"?`<circle class="rcpt" cx="${jx}" cy="${clip(Y(v))}" r="4" fill="${c}" fill-opacity=".75" stroke="#222" stroke-width=".8">${tt}</circle>`:`<circle class="rcpt" cx="${jx}" cy="${clip(Y(v))}" r="3" fill="#fff" stroke="#222" stroke-width="1">${tt}</circle>`});
     const lb=esc(x.label.length>22?x.label.slice(0,21)+"…":x.label);s+=B>40?`<text transform="translate(${cx+4} ${T+ph+12}) rotate(-35)" font-size="11" fill="#333" text-anchor="end">${lb}</text>`:`<text x="${cx}" y="${T+ph+16}" font-size="11" fill="#333" text-anchor="middle">${lb}</text>`});
   if(line)s+=`<path d="${line}" fill="none" stroke="#555" stroke-width="1.6"/>`;return s+`</svg>`}
 function renderRChart(){const c=$("#rc-card");if(!c||!S.assay)return;const d=rcData();const A=S.assay,ch=A.chart||{};
