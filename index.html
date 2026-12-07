@@ -1561,7 +1561,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
     </div>
     <div class="card">
       <div class="row chead" style="justify-content:space-between"><h2>Results</h2><button class="btn sm" id="dq-copy">Copy for GraphPad</button></div>
-      <p class="note" style="margin:0">Each sample: antibody ÷ its normalizer, then ÷ the mean of the control group on the same membrane (control = 1).</p>
+      <p class="note" style="margin:0" id="dq-resn">Each sample: antibody ÷ its normalizer, then ÷ the mean of the control group on the same membrane (control = 1).</p>
       <div id="dq-res"></div>
       <textarea class="copyarea" id="dq-copyarea" hidden readonly></textarea>
     </div>
@@ -4415,7 +4415,7 @@ function renderQuant(){if(!S.prot||!$("#tab-quant"))return;const d=qData(),gs=qG
       </div></div>`}).join("");
   // groups + control
   const C0=qCompute();if((!d.ctrl||!C0.order.includes(d.ctrl))&&C0.order.length){d.ctrl=C0.order[0];queueSave("protocols")}const C=qCompute();
-  $("#dq-ctrl").innerHTML=C.order.map(x=>`<option>${esc(x)}</option>`).join("");$("#dq-ctrl").value=d.ctrl;$("#dq-mode").value=d.mode||"ctrl";$("#dq-ctrl-w").hidden=d.mode==="raw";
+  $("#dq-ctrl").innerHTML=C.order.map(x=>`<option>${esc(x)}</option>`).join("");$("#dq-ctrl").value=d.ctrl;$("#dq-mode").value=d.mode||"ctrl";$("#dq-resn").textContent=d.mode==="raw"?"Each sample: (antibody − background) ÷ (normalizer − background). Groups pooled from all membranes.":"Each sample: antibody ÷ its normalizer, then ÷ the mean of the control group on the same membrane (control = 1).";$("#dq-ctrl-w").hidden=d.mode==="raw";
   $("#dq-mode-n").textContent=d.mode==="raw"?"Groups are pooled from all membranes as they are. Fine when every membrane was imaged and measured the same way; otherwise differences between membranes stay in the data.":"Each sample is divided by the mean of the control group on its own membrane. A membrane without control samples uses the control mean from the other membranes.";
   const resHere=C.res.map(R=>({R,by:new Map(R.rows.filter(r=>r.gid===g.id).map(r=>[r.well,r]))}));
   $("#dq-lhead").innerHTML=`<tr><th>#</th><th>Sample</th><th>Group</th>${gd.ch.map(c=>`<th>${esc(c.name||"?")}</th>`).join("")}${resHere.map(x=>`<th>${esc(x.R.label)} rel.</th>`).join("")}</tr>`;
