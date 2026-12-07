@@ -1547,6 +1547,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
     <div class="card">
       <div class="row chead" style="justify-content:space-between"><h2>Measurements</h2></div>
       <p class="note" style="margin:0">Measure the bands in Fiji, copy the Results table and paste it under the antibody. Values go to the wells of the gel in order; the ladder is skipped.</p>
+      <div class="row" style="gap:8px;align-items:center"><label class="row" style="gap:6px;font-size:13px;color:var(--muted)">Numbers like 12.646.957<select id="dq-numfmt" style="width:auto;padding:5px 8px"><option value="auto">auto</option><option value="eu">dot = thousands (12.646.957 → 12 646 957)</option><option value="dot">dot = decimal (Fiji, English Excel)</option></select></label><span class="note" id="dq-numnote"></span></div>
       <div class="gelstrip" id="dq-gels"></div>
       <div id="dq-chs"></div>
       <div class="row"><button class="btn sm" id="dq-addch">+ Antibody</button></div>
@@ -4351,14 +4352,17 @@ function qData(){const p=S.prot;if(!p.dens)p.dens={ctrl:"",groups:{},gels:{}};co
 function qGels(){const gs=gelsOf(S.exp.id).filter(g=>!g.draft).map(g=>g.id===S.gel.id?S.gel:g);if(!gs.length&&S.gel)gs.push(S.gel);return gs}
 function qGuess(n){let s=String(n||"").trim();const o=s;s=s.replace(/^\d+\s*[.)\-_:]\s*/,"").replace(/[\s\-_#.]*\d+$/,"").trim();return s||o}
 function qGroup(n){const d=qData();return (d.groups[n]!=null&&d.groups[n]!=="")?d.groups[n]:qGuess(n)}
-function qParse(raw){
+function qThou(){const d=qData();if(d.numfmt==="eu")return true;if(d.numfmt==="dot")return false;
+  return Object.values(d.gels||{}).some(gd=>(gd.ch||[]).some(c=>/\d\.\d{3}\.\d{3}|\d\.\d{3},\d/.test(String(c.raw||""))))}
+function numQ(x,th){x=String(x??"").trim();if(th==null)th=qThou();if(th)x=x.replace(/\./g,"").replace(",",".");return num(x)}
+function qParse(raw){const th=qThou();
   const lines=String(raw||"").split(/\r?\n/).filter(l=>l.trim());if(!lines.length)return null;
   const split=l=>l.includes("\t")?l.split("\t").map(x=>x.trim()):l.trim().split(/\s+/);
-  let rows=lines.map(split);const isNum=x=>x!==""&&Number.isFinite(num(x))&&/^[-+]?[\d.,]+(e[-+]?\d+)?$/i.test(x);
+  let rows=lines.map(split);const isNum=x=>x!==""&&Number.isFinite(numQ(x,th))&&/^[-+]?[\d.,]+(e[-+]?\d+)?$/i.test(x);
   let head=null;if(rows[0].some(x=>x!==""&&!isNum(x))&&rows.length>1){head=rows[0];rows=rows.slice(1)}
   const nc=Math.max(...rows.map(r=>r.length));const cols=[];
   for(let c=0;c<nc;c++){const v=rows.map(r=>r[c]);if(!v.every(x=>x!=null&&isNum(x)))continue;
-    const name=head?(head[c]||"").trim():"";const vals=v.map(num);
+    const name=head?(head[c]||"").trim():"";const vals=v.map(x=>numQ(x,th));
     const idx=vals.every((x,i)=>x===i+1)&&(!name||/^(#|lane|n|row)$/i.test(name));
     cols.push({c,name:name||(idx?"#":`Column ${c+1}`),vals,idx})}
   const use=cols.filter(x=>!x.idx);if(!use.length)return{cols:[],err:"No numbers found"};
@@ -4385,14 +4389,14 @@ function qCompute(){const d=qData(),gs=qGels();const res={};const order=[];const
     gd.ch.forEach(c=>{if(!c.name&&!Object.keys(maps[c.id].map).length)return;if(usedAsNorm.has(c.id)&&!c.norm)return;
       const nc=c.norm&&gd.ch.find(x=>x.id===c.norm);const label=(c.name||"Antibody").trim()+(nc?` / ${(nc.name||"normalizer").trim()}`:"");const key=label.toLowerCase();
       if(!res[key])res[key]={label,rows:[]};
-      const bgA=num(c.bg)||0,bgB=nc?(num(nc.bg)||0):0;const rows=[];g.lanes.forEach((l,i)=>{if(l.type!=="sample")return;const a0=maps[c.id].map[i];if(a0==null)return;const a=a0-bgA;let v=a;if(nc){const b0=maps[nc.id].map[i];if(b0==null)return;const b=b0-bgB;if(!(b>0))return;v=a/b}rows.push({gel:g.name||"Gel",gid:g.id,well:i+1,name:l.name||"?",group:qGroup(l.name),raw:a,norm:v})});
+      const bgA=numQ(c.bg)||0,bgB=nc?(numQ(nc.bg)||0):0;const rows=[];g.lanes.forEach((l,i)=>{if(l.type!=="sample")return;const a0=maps[c.id].map[i];if(a0==null)return;const a=a0-bgA;let v=a;if(nc){const b0=maps[nc.id].map[i];if(b0==null)return;const b=b0-bgB;if(!(b>0))return;v=a/b}rows.push({gel:g.name||"Gel",gid:g.id,well:i+1,name:l.name||"?",group:qGroup(l.name),raw:a,norm:v})});
       const cm=rows.filter(r=>r.group===d.ctrl);const cmean=cm.length?cm.reduce((s,r)=>s+r.norm,0)/cm.length:NaN;
       const rawM=d.mode==="raw";rows.forEach(r=>{r.rel=rawM?r.norm:(Number.isFinite(cmean)&&cmean>0?r.norm/cmean:NaN);r.noCtrl=!rawM&&!cm.length});res[key].rows.push(...rows)})});
   Object.values(res).forEach(R=>{const pooledNoCtrl=R.rows.filter(r=>r.noCtrl);if(pooledNoCtrl.length){const cm=R.rows.filter(r=>r.group===d.ctrl&&!r.noCtrl);const m=cm.length?cm.reduce((s,r)=>s+r.norm,0)/cm.length:NaN;pooledNoCtrl.forEach(r=>r.rel=Number.isFinite(m)&&m>0?r.norm/m:NaN)}
     R.groups=order.map(gr=>{const rr=R.rows.filter(r=>r.group===gr&&Number.isFinite(r.rel));const v=rr.map(r=>r.rel),names=rr.map(r=>`${r.name} (${r.gel})`);const n=v.length;const m=n?v.reduce((a,b)=>a+b,0)/n:NaN;const sd=n>1?Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/(n-1)):NaN;return{gr,n,m,sd,sem:n>1?sd/Math.sqrt(n):NaN,cv:n>1&&m?100*sd/m:NaN,v,names}}).filter(x=>x.n||R.rows.some(r=>r.group===x.gr))});
   return{res:Object.values(res),order}}
 const fmtQ=v=>!Number.isFinite(v)?"—":Math.abs(v)>=1e7?v.toExponential(2):Math.abs(v)>=100?v.toFixed(0):Math.abs(v)>=1?v.toFixed(2):v.toPrecision(3);
-function renderQuant(){if(!S.prot||!$("#tab-quant"))return;const d=qData(),gs=qGels();
+function renderQuant(){if(!S.prot||!$("#tab-quant"))return;const d=qData(),gs=qGels();{const nf=$("#dq-numfmt");if(nf){nf.value=d.numfmt||"auto";$("#dq-numnote").textContent=qThou()?"Reading dots as thousands separators.":""}}
   if(!S.qGel||!gs.some(g=>g.id===S.qGel))S.qGel=(gs.find(g=>g.id===S.gel.id)||gs[0]||{}).id;
   const g=gs.find(x=>x.id===S.qGel);
   $("#dq-gels").innerHTML=gs.length>1?gs.map(x=>`<button data-g="${esc(x.id)}" aria-pressed="${x.id===S.qGel}">${esc(x.name||"Gel")}</button>`).join(""):"";
@@ -4430,6 +4434,7 @@ function renderQuant(){if(!S.prot||!$("#tab-quant"))return;const d=qData(),gs=qG
 function qChartD(R){const d=qData();const items=R.groups.filter(x=>x.n).map((x,i)=>({label:x.gr,key:x.gr,vals:x.v,names:x.names,color:RC_PAL[i%RC_PAL.length],n:x.n,mean:x.m,sd:x.sd,sem:x.sem}));
   return {items,allItems:items,unit:d.mode==="raw"?R.label:`${R.label}, relative to ${d.ctrl}`,by:"group",type:d.ctype||"bar",title:"",ylab:"",ymin:NaN,ymax:NaN}}
 function qText(){const C=qCompute();const L=[];C.res.forEach(R=>{L.push(R.label);const gr=R.groups.map(x=>x.gr);L.push(gr.join("\t"));const mx=Math.max(0,...R.groups.map(x=>x.v.length));for(let i=0;i<mx;i++)L.push(R.groups.map(x=>x.v[i]!=null?x.v[i].toFixed(4):"").join("\t"));L.push("")});return L.join("\n")}
+$("#dq-numfmt").addEventListener("input",e=>{qData().numfmt=e.target.value;queueSave("protocols");renderQuant()});
 $("#dq-mode").addEventListener("input",e=>{qData().mode=e.target.value;queueSave("protocols");renderQuant()});
 $("#dq-res").addEventListener("click",async e=>{const b=e.target.closest("[data-qpng]");if(!b)return;const R=qCompute().res[+b.dataset.qpng];if(!R)return;const svg=rcSVG(qChartD(R),qData().cerr||"sd");const img=new Image();const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
   try{await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});const c=document.createElement("canvas");c.width=img.width*3;c.height=img.height*3;const g=c.getContext("2d");g.scale(3,3);g.drawImage(img,0,0);const blob=await new Promise(ok=>c.toBlob(ok,"image/png"));await saveFile(`${R.label.replace(/[\/:*?"<>|]+/g," ")}.png`,blob)}catch(er){setStatus("Couldn't make the picture",true)}finally{URL.revokeObjectURL(url)}});
