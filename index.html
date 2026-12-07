@@ -63,6 +63,7 @@ try{window.__acc(JSON.parse(localStorage.getItem("bb.accent")||"null"))}catch(e)
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans);-webkit-text-size-adjust:100%}
+#snow{position:fixed;inset:0;z-index:-1;pointer-events:none}
 .wrap{max-width:720px;margin:0 auto;padding-inline:16px;padding-block:0 96px}
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 10px;border-bottom:1px solid var(--line)}
 .btx{display:flex;flex-direction:column;line-height:1.1}
@@ -1885,6 +1886,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
     <div class="srow stack"><span class="sl">Background</span><div class="bgpick" id="set-bg"></div></div>
     <div class="srow stack"><span class="sl">Folder icon</span><div class="ficons" id="set-ficon"></div></div>
     <div class="srow"><span class="sl">Seasonal rat<small>A costume for Halloween, Christmas and Easter.</small></span><select id="set-season" class="ssel"><option value="auto">By the date</option><option value="off">Off</option><option value="halloween">Halloween</option><option value="christmas">Christmas</option><option value="easter">Easter</option></select></div>
+    <div class="srow"><span class="sl">Snow<small>Gentle snowfall in the background, December to February.</small></span><select id="set-snow" class="ssel"><option value="auto">In winter</option><option value="on">Always</option><option value="off">Off</option></select></div>
   </div></section>
   <section class="ssec"><div class="seth">Timers and alarms</div><div class="sgrp">
     <label class="srow"><span class="sl">Sound when a timer ends</span><input type="checkbox" class="sw" id="set-snd"></label>
@@ -2121,6 +2123,22 @@ function seasonAppIcon(){const s=seasonNow();const sw=(sel,base,mk)=>{const l=do
 function applySeason(){seasonDecorate($(".brandimg"));const wi=document.querySelector("#welcome .wl-head img");if(wi)seasonDecorate(wi);seasonFavicon();seasonAppIcon();try{applyBg()}catch(e){}}
 applySeason();setInterval(applySeason,6*3600e3);
 $("#set-season").addEventListener("change",e=>{lsSet("bb.season",e.target.value);applySeason()});
+{const ss=$("#set-snow");if(ss){ss.value=lsGet("bb.snow","auto");ss.addEventListener("change",e=>{lsSet("bb.snow",e.target.value);Snow.sync()})}}
+/* ================= SNOW ================= */
+const Snow={cv:null,fl:[],raf:0,on:false,last:0,
+  want(){const v=lsGet("bb.snow","auto");if(v==="off")return false;if(v==="on")return true;const m=new Date().getMonth();return (m===11||m===0||m===1)},
+  sync(){const go=this.want()&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)&&!document.hidden;if(go&&!this.on)this.start();else if(!go&&this.on)this.stop()},
+  start(){if(!this.cv){const c=document.createElement("canvas");c.id="snow";c.setAttribute("aria-hidden","true");document.body.prepend(c);this.cv=c;addEventListener("resize",()=>this.size())}
+    this.cv.hidden=false;this.size();const n=Math.round(Math.min(140,Math.max(40,innerWidth*innerHeight/14000)));this.fl=Array.from({length:n},()=>this.mk(true));this.on=true;this.last=performance.now();this.raf=requestAnimationFrame(t=>this.tick(t))},
+  stop(){this.on=false;cancelAnimationFrame(this.raf);if(this.cv){this.cv.hidden=true;this.cv.getContext("2d").clearRect(0,0,this.cv.width,this.cv.height)}},
+  size(){if(!this.cv)return;const d=Math.min(2,devicePixelRatio||1);this.cv.width=innerWidth*d;this.cv.height=innerHeight*d;this.cv.style.width=innerWidth+"px";this.cv.style.height=innerHeight+"px";this.d=d},
+  mk(any){const r=Math.random();return {x:Math.random()*innerWidth,y:any?Math.random()*innerHeight:-10,r:0.8+r*2.6,v:14+r*38,w:Math.random()*Math.PI*2,ws:0.4+Math.random()*0.9,a:0.35+r*0.5}},
+  tick(t){if(!this.on)return;const dt=Math.min(0.05,(t-this.last)/1000);this.last=t;const g=this.cv.getContext("2d"),d=this.d;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,innerWidth,innerHeight);
+    const dark=document.documentElement.dataset.theme==="dark"||(document.documentElement.dataset.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);g.fillStyle=dark?"#ffffff":"#9fb7c4";
+    for(const f of this.fl){f.y+=f.v*dt;f.w+=f.ws*dt;f.x+=Math.sin(f.w)*12*dt;if(f.y>innerHeight+6||f.x<-10||f.x>innerWidth+10)Object.assign(f,this.mk(false));g.globalAlpha=f.a;g.beginPath();g.arc(f.x,f.y,f.r,0,Math.PI*2);g.fill()}
+    g.globalAlpha=1;this.raf=requestAnimationFrame(tt=>this.tick(tt))}};
+document.addEventListener("visibilitychange",()=>Snow.sync());setTimeout(()=>Snow.sync(),400);setInterval(()=>Snow.sync(),6*3600e3);
+
 $("#set-btn").addEventListener("click",openSettings);$("#undo-btn").addEventListener("click",()=>doUndo());$("#set-close").addEventListener("click",closeSettings);$("#set-scrim").addEventListener("click",closeSettings);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#set-sheet").hidden)closeSettings()});
 $("#set-acc").addEventListener("click",e=>{const b=e.target.closest("[data-acc]");if(!b)return;lsSet("bb.accent",b.dataset.acc);window.__acc&&window.__acc(b.dataset.acc);renderAccPick()});
