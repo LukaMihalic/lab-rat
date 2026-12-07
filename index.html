@@ -466,8 +466,12 @@ table.xl tr.dup input.wl,table.xl tr.dup select.gs{border-color:var(--bad)}
 .fcolors button.sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--surface) inset}
 .fcolors button.def{font:600 13px var(--sans);border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:7px 12px;cursor:pointer}
 #tab-home.hroot #home-top{position:relative;overflow:hidden;border-radius:20px;padding:22px 22px 20px;border:1px solid var(--line);background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--accent) 22%,transparent) 0%,transparent 55%),linear-gradient(160deg,color-mix(in srgb,var(--accent) 9%,var(--surface)) 0%,var(--surface) 75%);display:flex;flex-direction:column;gap:14px}
-#tab-home.hroot #home-top::after{content:"";position:absolute;right:-40px;bottom:-60px;width:220px;height:220px;border-radius:50%;border:28px solid color-mix(in srgb,var(--accent) 7%,transparent);pointer-events:none}
-#tab-home.hroot #home-top>.row{align-items:flex-start;position:relative;z-index:1}
+#tab-home.hroot #home-top::after{content:"";position:absolute;right:-30px;bottom:-70px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--accent) 20%,transparent) 0%,transparent 65%);pointer-events:none}
+.hrat{grid-column:1;grid-row:1/3;width:112px;height:112px;object-fit:contain;align-self:center;z-index:1;pointer-events:none;filter:drop-shadow(0 6px 12px rgba(0,0,0,.22))}
+#tab-home.hroot #home-top{display:grid!important;grid-template-columns:auto 1fr;column-gap:18px;row-gap:12px}
+#tab-home.hroot #home-top>.row{grid-column:2;grid-row:1}
+#tab-home.hroot .hstats{grid-column:2;grid-row:2}
+@media (max-width:640px){.hrat{width:70px;height:70px;grid-row:1;align-self:start}#tab-home.hroot #home-top{column-gap:12px}#tab-home.hroot .hstats{grid-column:1/3}#tab-home.hroot #home-h{font-size:24px}}
 #tab-home.hroot #home-h{font-size:28px;letter-spacing:-.02em;line-height:1.15}
 #tab-home.hroot .themebtn{background:var(--surface)}
 .hdate{font:600 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
@@ -1235,7 +1239,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
 
   <!-- HOME -->
   <section class="tab" id="tab-home">
-    <div id="home-top"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="hh"><div class="hdate" id="home-date" hidden></div><h2 id="home-h">Experiments</h2></div><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="themebtn" id="home-qbtn" type="button" aria-label="Search experiments" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button class="btn primary" id="home-new">+ New</button></div></div><div class="hstats" id="home-stats" hidden></div></div>
+    <div id="home-top"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="hh"><div class="hdate" id="home-date" hidden></div><h2 id="home-h">Experiments</h2></div><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="themebtn" id="home-qbtn" type="button" aria-label="Search experiments" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button class="btn primary" id="home-new">+ New</button></div></div><div class="hstats" id="home-stats" hidden></div><img class="hrat" id="home-rat" alt="" aria-hidden="true" hidden></div>
     <div class="card" id="tpl-card" hidden>
       <div class="row" style="justify-content:space-between"><b>Choose a method</b><button class="btn sm ghost" id="tpl-cancel">Cancel</button></div>
       <p class="note" style="margin:0" id="tpl-where"></p>
@@ -2170,7 +2174,7 @@ async function seasonFavicon(){const s=seasonNow();const link=document.querySele
   try{const i=await new Promise((ok,no)=>{const x=new Image();x.onload=()=>ok(x);x.onerror=no;x.src=SEASON_IMG[s]});const c=document.createElement("canvas");c.width=c.height=64;c.getContext("2d").drawImage(i,0,0,64,64);link.setAttribute("href",c.toDataURL("image/png"))}catch(e){}}
 function seasonAppIcon(){const s=seasonNow();const sw=(sel,base,mk)=>{const l=document.querySelector(sel);if(!l)return;if(!l.dataset.orig)l.dataset.orig=l.getAttribute("href");const h=s&&SEASON_IMG[s]?mk(s):l.dataset.orig;if(l.getAttribute("href")!==h)l.setAttribute("href",h)};
   sw('link[rel="manifest"]',0,s=>"manifest-"+s+".webmanifest");sw('link[rel="apple-touch-icon"]',0,s=>"icons/apple-touch-icon-"+s+".png")}
-function applySeason(){seasonDecorate($(".brandimg"));const wi=document.querySelector("#welcome .wl-head img");if(wi)seasonDecorate(wi);seasonFavicon();seasonAppIcon();try{applyBg()}catch(e){}}
+function applySeason(){seasonDecorate($(".brandimg"));{const hr=document.getElementById("home-rat"),bi=$(".brandimg");if(hr&&bi)hr.src=bi.getAttribute("src")}const wi=document.querySelector("#welcome .wl-head img");if(wi)seasonDecorate(wi);seasonFavicon();seasonAppIcon();try{applyBg()}catch(e){}}
 applySeason();setInterval(applySeason,6*3600e3);
 $("#set-season").addEventListener("change",e=>{lsSet("bb.season",e.target.value);applySeason()});
 {const ss=$("#set-snow");if(ss){ss.value=lsGet("bb.snow","auto");ss.addEventListener("change",e=>{lsSet("bb.snow",e.target.value);Snow.sync()})}}
@@ -3510,7 +3514,7 @@ function renderHome(){
   const isRoot=!q&&n.p==null;$("#tab-home").classList.toggle("hroot",isRoot);
   $("#home-crumbs").innerHTML=isRoot?(projects.length||every.length?`<b>Projects</b>`:""):cr.join(" ");
   {const hr=new Date().getHours();$("#home-h").textContent=isRoot?(hr<5?"Working late?":hr<12?"Good morning":hr<18?"Good afternoon":"Good evening"):"Experiments";
-    const dt=$("#home-date"),stt=$("#home-stats");dt.hidden=stt.hidden=!isRoot;
+    const dt=$("#home-date"),stt=$("#home-stats"),rat=$("#home-rat");dt.hidden=stt.hidden=rat.hidden=!isRoot;if(isRoot){const bi=$(".brandimg");if(bi&&rat.getAttribute("src")!==bi.getAttribute("src"))rat.src=bi.getAttribute("src")}
     if(isRoot){dt.textContent="Overview";
       const t0=new Date();t0.setDate(1);t0.setHours(0,0,0,0);const act=every.filter(p=>!expDone(p)).length,okM=every.filter(p=>expDone(p)&&!expFailed(p)&&(p.completed||p.updatedAt||0)>=+t0).length;
       const td=fdocs().reduce((a,d)=>a+(d.todo||[]).filter(x=>!x.done).length,0);
