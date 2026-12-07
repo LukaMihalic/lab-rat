@@ -67,6 +67,7 @@ In Supabase open **SQL Editor** → **New query**. For each file below, paste it
 | `supabase-storage.sql` | Shared lab storage lists (labs, members, items). |
 | `supabase-account.sql` | **Delete my account**. |
 | `supabase-share.sql` | Sharing a project read-only with a link. |
+| `supabase-files.sql` | Private file storage for the **Results** section in folders (Excel, PDF, Prism, images; up to 50 MB each). |
 
 Row Level Security is on for every table, so each person only sees and changes their own data, and their lab's storage list.
 
@@ -120,6 +121,7 @@ Upload the new `index.html` and `sw.js` to the repository (*Add file* → *Uploa
 - **"Invalid API key" or you can't sign in:** check `config.js` (the whole key, quotes, no spaces) and that you used the `anon` key, not `service_role`.
 - **"relation … does not exist":** one of the SQL files from step 2 hasn't been run.
 - **"… isn't set up in the database yet"** when deleting an account or sharing a project: run `supabase-account.sql` or `supabase-share.sql`.
+- **"File storage isn't set up yet"** when adding a file to Results: run `supabase-files.sql`.
 - **"Email not confirmed":** confirm the email, or turn off *Confirm email* (step 5).
 - **"Email rate limit exceeded":** the built-in email limit was reached; wait, or set up SMTP (step 6).
 - **A *Forgot password* link opens the wrong page:** set the Site URL and Redirect URL (step 5).
