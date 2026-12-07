@@ -1554,7 +1554,9 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
     <div class="card">
       <div class="row chead" style="justify-content:space-between"><h2>Samples and groups</h2></div>
       <p class="note" style="margin:0">Groups are guessed from sample names (C-1, C-2 → C). Change them here; they apply to every gel.</p>
-      <label class="f" style="max-width:260px">Control group<select id="dq-ctrl"></select></label>
+      <div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="min-width:220px;flex:1">Show results as<select id="dq-mode"><option value="ctrl">Relative to the control group (control = 1)</option><option value="raw">Ratio only (antibody ÷ normalizer)</option></select></label>
+      <label class="f" style="max-width:260px" id="dq-ctrl-w">Control group<select id="dq-ctrl"></select></label></div>
+      <p class="note" style="margin:0" id="dq-mode-n"></p>
       <div class="tablewrap"><table class="qtab"><thead id="dq-lhead"></thead><tbody id="dq-lanes"></tbody></table></div>
     </div>
     <div class="card">
@@ -4383,11 +4385,11 @@ function qCompute(){const d=qData(),gs=qGels();const res={};const order=[];const
     gd.ch.forEach(c=>{if(!c.name&&!Object.keys(maps[c.id].map).length)return;if(usedAsNorm.has(c.id)&&!c.norm)return;
       const nc=c.norm&&gd.ch.find(x=>x.id===c.norm);const label=(c.name||"Antibody").trim()+(nc?` / ${(nc.name||"normalizer").trim()}`:"");const key=label.toLowerCase();
       if(!res[key])res[key]={label,rows:[]};
-      const rows=[];g.lanes.forEach((l,i)=>{if(l.type!=="sample")return;const a=maps[c.id].map[i];if(a==null)return;let v=a;if(nc){const b=maps[nc.id].map[i];if(!(b>0))return;v=a/b}rows.push({gel:g.name||"Gel",gid:g.id,well:i+1,name:l.name||"?",group:qGroup(l.name),raw:a,norm:v})});
+      const bgA=num(c.bg)||0,bgB=nc?(num(nc.bg)||0):0;const rows=[];g.lanes.forEach((l,i)=>{if(l.type!=="sample")return;const a0=maps[c.id].map[i];if(a0==null)return;const a=a0-bgA;let v=a;if(nc){const b0=maps[nc.id].map[i];if(b0==null)return;const b=b0-bgB;if(!(b>0))return;v=a/b}rows.push({gel:g.name||"Gel",gid:g.id,well:i+1,name:l.name||"?",group:qGroup(l.name),raw:a,norm:v})});
       const cm=rows.filter(r=>r.group===d.ctrl);const cmean=cm.length?cm.reduce((s,r)=>s+r.norm,0)/cm.length:NaN;
-      rows.forEach(r=>{r.rel=Number.isFinite(cmean)&&cmean>0?r.norm/cmean:NaN;r.noCtrl=!cm.length});res[key].rows.push(...rows)})});
+      const rawM=d.mode==="raw";rows.forEach(r=>{r.rel=rawM?r.norm:(Number.isFinite(cmean)&&cmean>0?r.norm/cmean:NaN);r.noCtrl=!rawM&&!cm.length});res[key].rows.push(...rows)})});
   Object.values(res).forEach(R=>{const pooledNoCtrl=R.rows.filter(r=>r.noCtrl);if(pooledNoCtrl.length){const cm=R.rows.filter(r=>r.group===d.ctrl&&!r.noCtrl);const m=cm.length?cm.reduce((s,r)=>s+r.norm,0)/cm.length:NaN;pooledNoCtrl.forEach(r=>r.rel=Number.isFinite(m)&&m>0?r.norm/m:NaN)}
-    R.groups=order.map(gr=>{const v=R.rows.filter(r=>r.group===gr).map(r=>r.rel).filter(Number.isFinite);const n=v.length;const m=n?v.reduce((a,b)=>a+b,0)/n:NaN;const sd=n>1?Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/(n-1)):NaN;return{gr,n,m,sd,sem:n>1?sd/Math.sqrt(n):NaN,v}}).filter(x=>x.n||R.rows.some(r=>r.group===x.gr))});
+    R.groups=order.map(gr=>{const rr=R.rows.filter(r=>r.group===gr&&Number.isFinite(r.rel));const v=rr.map(r=>r.rel),names=rr.map(r=>`${r.name} (${r.gel})`);const n=v.length;const m=n?v.reduce((a,b)=>a+b,0)/n:NaN;const sd=n>1?Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/(n-1)):NaN;return{gr,n,m,sd,sem:n>1?sd/Math.sqrt(n):NaN,cv:n>1&&m?100*sd/m:NaN,v,names}}).filter(x=>x.n||R.rows.some(r=>r.group===x.gr))});
   return{res:Object.values(res),order}}
 const fmtQ=v=>!Number.isFinite(v)?"—":Math.abs(v)>=1e7?v.toExponential(2):Math.abs(v)>=100?v.toFixed(0):Math.abs(v)>=1?v.toFixed(2):v.toPrecision(3);
 function renderQuant(){if(!S.prot||!$("#tab-quant"))return;const d=qData(),gs=qGels();
@@ -4409,11 +4411,12 @@ function renderQuant(){if(!S.prot||!$("#tab-quant"))return;const d=qData(),gs=qG
       <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
         <span class="qst${m.bad?" bad":""}" style="flex:1;min-width:160px">${m.msg?esc(m.msg):"Nothing pasted yet"}</span>
         ${m.P&&m.P.cols.length>1?`<label class="row" style="gap:4px;font-size:13px">Column<select data-k="col">${m.P.cols.map(x=>`<option${x===m.col?" selected":""}>${esc(x.name)}</option>`).join("")}</select></label>`:""}
-        <label class="row" style="gap:4px;font-size:13px">First well<select data-k="start"><option value="">auto</option>${g.lanes.map((_,i)=>`<option value="${i+1}"${String(i+1)===String(c.start)?" selected":""}>${i+1}</option>`).join("")}</select></label>
+        <label class="row" style="gap:4px;font-size:13px" title="Subtracted from every value of this antibody on this membrane">Background<input data-k="bg" type="text" inputmode="decimal" value="${esc(c.bg||"")}" placeholder="0" style="width:90px;padding:5px 7px"></label><label class="row" style="gap:4px;font-size:13px">First well<select data-k="start"><option value="">auto</option>${g.lanes.map((_,i)=>`<option value="${i+1}"${String(i+1)===String(c.start)?" selected":""}>${i+1}</option>`).join("")}</select></label>
       </div></div>`}).join("");
   // groups + control
   const C0=qCompute();if((!d.ctrl||!C0.order.includes(d.ctrl))&&C0.order.length){d.ctrl=C0.order[0];queueSave("protocols")}const C=qCompute();
-  $("#dq-ctrl").innerHTML=C.order.map(x=>`<option>${esc(x)}</option>`).join("");$("#dq-ctrl").value=d.ctrl;
+  $("#dq-ctrl").innerHTML=C.order.map(x=>`<option>${esc(x)}</option>`).join("");$("#dq-ctrl").value=d.ctrl;$("#dq-mode").value=d.mode||"ctrl";$("#dq-ctrl-w").hidden=d.mode==="raw";
+  $("#dq-mode-n").textContent=d.mode==="raw"?"Groups are pooled from all membranes as they are. Fine when every membrane was imaged and measured the same way; otherwise differences between membranes stay in the data.":"Each sample is divided by the mean of the control group on its own membrane. A membrane without control samples uses the control mean from the other membranes.";
   const resHere=C.res.map(R=>({R,by:new Map(R.rows.filter(r=>r.gid===g.id).map(r=>[r.well,r]))}));
   $("#dq-lhead").innerHTML=`<tr><th>#</th><th>Sample</th><th>Group</th>${gd.ch.map(c=>`<th>${esc(c.name||"?")}</th>`).join("")}${resHere.map(x=>`<th>${esc(x.R.label)} rel.</th>`).join("")}</tr>`;
   $("#dq-lanes").innerHTML=g.lanes.map((l,i)=>{if(l.type!=="sample")return"";
@@ -4421,16 +4424,22 @@ function renderQuant(){if(!S.prot||!$("#tab-quant"))return;const d=qData(),gs=qG
   // results
   $("#dq-res").innerHTML=C.res.length?C.res.map(R=>{const mx=Math.max(...R.groups.map(x=>(x.m||0)+(x.sem||0)),1e-9);
     const noC=R.rows.some(r=>!Number.isFinite(r.rel));
-    return `<div style="margin-top:10px"><div style="font-weight:700;margin-bottom:6px">${esc(R.label)}</div><div class="tablewrap"><table class="qtab"><thead><tr><th>Group</th><th>n</th><th>Mean</th><th>SD</th><th>SEM</th><th></th></tr></thead><tbody>${R.groups.map(x=>`<tr><td class="n">${esc(x.gr)}${x.gr===d.ctrl?' <span class="note">(control)</span>':""}</td><td>${x.n}</td><td><b>${fmtQ(x.m)}</b></td><td>${fmtQ(x.sd)}</td><td>${fmtQ(x.sem)}</td><td><div class="qbar-wrap"><div class="qbar" style="width:${Number.isFinite(x.m)?Math.max(1,100*x.m/mx):0}%"></div></div></td></tr>`).join("")}</tbody></table></div>${noC?`<div class="note" style="color:var(--warn)">Some samples have no control-group values to compare with.</div>`:""}</div>`}).join(""):`<p class="note">Results appear once you paste measurements.</p>`;
+    return `<div style="margin-top:10px"><div style="font-weight:700;margin-bottom:6px">${esc(R.label)}</div><div class="tablewrap"><table class="qtab"><thead><tr><th>Group</th><th>n</th><th>Mean</th><th>SD</th><th>SEM</th><th>CV %</th></tr></thead><tbody>${R.groups.map(x=>`<tr><td class="n">${esc(x.gr)}${x.gr===d.ctrl&&d.mode!=="raw"?' <span class="note">(control)</span>':""}</td><td>${x.n}</td><td><b>${fmtQ(x.m)}</b></td><td>${fmtQ(x.sd)}</td><td>${fmtQ(x.sem)}</td><td>${Number.isFinite(x.cv)?x.cv.toFixed(1):"—"}</td></tr>`).join("")}</tbody></table></div>
+      ${R.groups.some(x=>x.n)?`<div class="rcbox" style="margin-top:8px">${rcSVG(qChartD(R),d.cerr||"sd")}</div><div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn sm" data-qpng="${C.res.indexOf(R)}">⬇ PNG</button></div>`:""}${noC?`<div class="note" style="color:var(--warn)">Some samples have no control-group values to compare with.</div>`:""}</div>`}).join(""):`<p class="note">Results appear once you paste measurements.</p>`;
 }
+function qChartD(R){const d=qData();const items=R.groups.filter(x=>x.n).map((x,i)=>({label:x.gr,key:x.gr,vals:x.v,names:x.names,color:RC_PAL[i%RC_PAL.length],n:x.n,mean:x.m,sd:x.sd,sem:x.sem}));
+  return {items,allItems:items,unit:d.mode==="raw"?R.label:`${R.label}, relative to ${d.ctrl}`,by:"group",type:d.ctype||"bar",title:"",ylab:"",ymin:NaN,ymax:NaN}}
 function qText(){const C=qCompute();const L=[];C.res.forEach(R=>{L.push(R.label);const gr=R.groups.map(x=>x.gr);L.push(gr.join("\t"));const mx=Math.max(0,...R.groups.map(x=>x.v.length));for(let i=0;i<mx;i++)L.push(R.groups.map(x=>x.v[i]!=null?x.v[i].toFixed(4):"").join("\t"));L.push("")});return L.join("\n")}
+$("#dq-mode").addEventListener("input",e=>{qData().mode=e.target.value;queueSave("protocols");renderQuant()});
+$("#dq-res").addEventListener("click",async e=>{const b=e.target.closest("[data-qpng]");if(!b)return;const R=qCompute().res[+b.dataset.qpng];if(!R)return;const svg=rcSVG(qChartD(R),qData().cerr||"sd");const img=new Image();const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
+  try{await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});const c=document.createElement("canvas");c.width=img.width*3;c.height=img.height*3;const g=c.getContext("2d");g.scale(3,3);g.drawImage(img,0,0);const blob=await new Promise(ok=>c.toBlob(ok,"image/png"));await saveFile(`${R.label.replace(/[\/:*?"<>|]+/g," ")}.png`,blob)}catch(er){setStatus("Couldn't make the picture",true)}finally{URL.revokeObjectURL(url)}});
 $("#dq-gels").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;S.qGel=b.dataset.g;renderQuant()});
 $("#dq-addch").addEventListener("click",()=>{const d=qData();const gd=d.gels[S.qGel]||(d.gels[S.qGel]={ch:[]});const first=gd.ch[0];gd.ch.push({id:uid(),name:"",norm:"",raw:"",col:"",start:""});
   queueSave("protocols");renderQuant();const t=$$("#dq-chs .qch input[data-k='name']");t.length&&t[t.length-1].focus()});
 let qT=null;
 $("#dq-chs").addEventListener("input",e=>{const box=e.target.closest(".qch");if(!box)return;const k=e.target.dataset.k;if(!k)return;const gd=qData().gels[S.qGel];const c=gd.ch.find(x=>x.id===box.dataset.c);if(!c)return;
   c[k]=e.target.value;if(k==="raw")c.col="";queueSave("protocols");
-  if(k==="name"||k==="raw"){clearTimeout(qT);qT=setTimeout(()=>{const a=document.activeElement,sel=a&&a.dataset&&a.dataset.k,cid=a&&a.closest&&a.closest(".qch")&&a.closest(".qch").dataset.c,pos=a&&a.selectionStart;renderQuant();
+  if(k==="name"||k==="raw"||k==="bg"){clearTimeout(qT);qT=setTimeout(()=>{const a=document.activeElement,sel=a&&a.dataset&&a.dataset.k,cid=a&&a.closest&&a.closest(".qch")&&a.closest(".qch").dataset.c,pos=a&&a.selectionStart;renderQuant();
     if(sel&&cid){const n=document.querySelector(`#dq-chs .qch[data-c="${cid}"] [data-k="${sel}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}},k==="raw"?150:600)}
   else renderQuant()});
 $("#dq-chs").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;const box=b.closest(".qch");
