@@ -349,6 +349,16 @@ table.xl select.gs{width:4.8rem;padding:7px 4px;border-radius:6px;font-size:13px
 table.xl input.wl{width:3rem}
 table.xl tr.dup input.wl,table.xl tr.dup select.gs{border-color:var(--bad)}
 .pbar{display:flex;flex-direction:column;gap:10px;padding-top:12px}
+.freslist{display:flex;flex-direction:column;gap:8px}
+.fri{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
+.fri .frh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fri .frh .ic{font-size:20px;flex:none}.fri .frh .tx{flex:1;min-width:160px;display:flex;flex-direction:column}
+.fri .frh .tx b{font-size:14px;overflow-wrap:anywhere}.fri .frh .tx small{color:var(--muted);font-size:12px}
+.fri .frb{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.fri input.frnote{font-size:13px;padding:6px 8px}
+.fri .frsvg{max-width:520px;background:#fff;border-radius:8px}.fri .frsvg svg{width:100%;height:auto;display:block}
+.fri table{font-size:12.5px;border-collapse:collapse;width:auto;min-width:280px}.fri td,.fri th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:right}.fri td:first-child,.fri th:first-child{text-align:left}
+.fri .frsub{font-size:11.5px;color:var(--muted);background:var(--surface-2);border-radius:6px;padding:1px 6px}
+#home-res.drag{outline:2px dashed var(--accent);outline-offset:2px}
 .pbar .phome{background:none;border:0;color:var(--accent);cursor:pointer;padding:4px;margin-left:-4px;display:grid;place-items:center;border-radius:8px}.pbar .phome:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}.pbar .phome svg{width:20px;height:20px}
 .pbar .back{background:none;border:0;color:var(--accent);font:600 14px var(--sans);cursor:pointer;padding:4px 0;white-space:nowrap}
 .pbar .pname{font-weight:700;font-size:17px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -1219,6 +1229,11 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
     <div class="fcolors" id="home-color" hidden></div>
     <div class="ghead" id="home-lhead" hidden></div>
     <div class="plist" id="home-list"></div>
+    <details class="card fres" id="home-res" hidden><summary><span>Results <small id="fres-n"></small></span></summary>
+      <div class="note" style="margin:0" id="fres-hint">Results saved from experiments in this folder, and your own files (Excel, PDF, Prism, images…). In an experiment use <b>📁 Save to results</b> under a chart.</div>
+      <div class="row" style="gap:8px"><label class="btn sm" style="cursor:pointer">+ Add files<input id="fres-file" type="file" multiple hidden></label><span class="note" style="margin:0">or drop files here</span></div>
+      <div id="fres-list" class="freslist"></div>
+    </details>
   </section>
 <button class="ftab" id="ftodo-tab" type="button" hidden aria-label="Project to-do"><span class="ftab-t">To do</span><b id="ftodo-badge" hidden></b></button>
 <div class="fdbd" id="ftodo-bd" hidden></div>
@@ -1403,7 +1418,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
     <div class="card collapsible" data-ck="rchart" id="rc-card">
       <div class="row chead" style="justify-content:space-between"><h2>Results chart</h2></div>
       <div class="row" style="justify-content:space-between;gap:8px"><div class="seg" id="rc-by" style="grid-template-columns:1fr 1fr;width:auto;min-width:240px"><button data-v="group" aria-pressed="true">By group</button><button data-v="sample" aria-pressed="false">Each sample</button></div>
-        <div class="row" style="gap:6px"><select id="rc-type" style="width:auto" aria-label="Chart type"><option value="bar">Bars</option><option value="dot">Dots + mean</option><option value="line">Line (means joined)</option></select><select id="rc-err" style="width:auto"><option value="sd">Error bars: SD</option><option value="sem">Error bars: SEM</option><option value="none">No error bars</option></select><button class="btn sm" id="rc-png">⬇ PNG</button></div></div>
+        <div class="row" style="gap:6px"><select id="rc-type" style="width:auto" aria-label="Chart type"><option value="bar">Bars</option><option value="dot">Dots + mean</option><option value="line">Line (means joined)</option></select><select id="rc-err" style="width:auto"><option value="sd">Error bars: SD</option><option value="sem">Error bars: SEM</option><option value="none">No error bars</option></select><button class="btn sm" id="rc-save" title="Save this table and chart to the folder's Results">📁 Save to results</button><button class="btn sm" id="rc-png">⬇ PNG</button></div></div>
       <details class="rced" id="rc-ed"><summary>✎ Edit chart: title, axis, colours, order, samples</summary>
         <div class="grid2"><label class="f">Title<input id="rc-title" type="text" placeholder="none"></label><label class="f">Y axis label<input id="rc-ylab" type="text" placeholder="auto"></label></div>
         <div class="grid2"><label class="f">Y axis from<input id="rc-ymin" type="text" inputmode="decimal" placeholder="auto"></label><label class="f">Y axis to<input id="rc-ymax" type="text" inputmode="decimal" placeholder="auto"></label></div>
@@ -3488,7 +3503,7 @@ function renderHome(){
   lh.innerHTML=root?`<span>Continue</span><span></span>`:`<span>${n.f?"In this folder":"Not in a folder"}</span><span>${L.length}</span>`;
   const mini=p=>{const steps=p.steps||[],dn=(p.done||[]).filter(id=>steps.some(x=>x.id===id)).length;const cat=catOfExp(p);
     return `<button class="minirow pmain" data-p="${esc(p.id)}">${micon(cat,1)}<span class="mn">${esc(p.name||"Untitled")}</span>${steps.length?`<span class="mp"><span class="prog"><i style="width:${Math.round(100*dn/steps.length)}%"></i></span><span class="mc">${dn}/${steps.length}</span></span>`:""}</button>`};
-  try{renderFTodo(n,q)}catch(e){}
+  try{renderFTodo(n,q)}catch(e){}try{renderFRes(n,q)}catch(e){console.error(e)}
   $("#home-list").classList.toggle("minilist",root);
   const byStatus=()=>{const G=[["active","In progress",L.filter(p=>!expDone(p))],["ok","Worked",L.filter(p=>expDone(p)&&!expFailed(p))],["fail","Didn't work",L.filter(expFailed)]].filter(g=>g[2].length);
       return G.map(([k,t,ps])=>`<div class="ghead sthead st-${k}"><span>${t}</span><span>${ps.length}</span></div>`+ps.map(card).join("")).join("")};
@@ -3769,6 +3784,63 @@ function renderFTodo(n,q){const c=$("#ftodo-card");if(!c)return;const on=!q&&n&&
   $("#ftodo-list").innerHTML=open.map(li).join("")+(FT.showDone?dn.map(li).join(""):"")+subH;
   $("#ftodo-list").hidden=!$("#ftodo-list").children.length}
 function ftEdit(fn){const n=FT.n;if(!n)return;let d=ftDoc(n);d=d?clone(d):{id:uid(),project:n.p,path:n.f||""};d.todo=d.todo||[];fn(d.todo,d);Store.save("folders",d);renderFTodo(n,"")}
+// ---------- folder Results ----------
+function fdEdit(n,fn){let d=ftDoc(n);d=d?clone(d):{id:uid(),project:n.p,path:n.f||""};fn(d);Store.save("folders",d)}
+const FILES_BUCKET="lab-files";
+const FileStore={
+  sbOk(){return typeof Sync!=="undefined"&&!!Sync.sb&&!!Sync.user},
+  err(e){const m=(e&&(e.message||e.error||e.statusText))||String(e);return /bucket not found|not found/i.test(m)?"File storage isn't set up yet: run supabase-files.sql once in Supabase → SQL Editor":/row-level security|policy|unauthori/i.test(m)?"File storage permissions are missing: run supabase-files.sql again in Supabase":/exceeded|too large|payload/i.test(m)?"That file is too big (limit 50 MB)":m},
+  async put(file,id){
+    if(this.sbOk()){const safe=(file.name||"file").replace(/[^\w.\-]+/g,"_").slice(-80);const path=`${Sync.user.id}/${id}/${safe}`;
+      const {error}=await Sync.sb.storage.from(FILES_BUCKET).upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false});if(error)throw new Error(this.err(error));return {via:"sb",path}}
+    const A=await getAssets();if(A){const r=await A.upload(file,{type:file.type||"application/octet-stream"});return {via:"asset",id:r.id}}
+    throw new Error(typeof Sync!=="undefined"&&Sync.cfgOk&&Sync.cfgOk()?"Sign in (Settings) to store files":"Files need an account to be stored")},
+  async blob(ref){
+    if(ref.via==="sb"){if(!this.sbOk())throw new Error("Sign in to open this file");const {data,error}=await Sync.sb.storage.from(FILES_BUCKET).download(ref.path);if(error)throw new Error(this.err(error));return data}
+    if(ref.via==="asset"){const r=await fetch("/_blob/"+ref.id);if(!r.ok)throw new Error("File not found");return await r.blob()}
+    throw new Error("File not found")},
+  async del(ref){try{if(ref.via==="sb"&&this.sbOk())await Sync.sb.storage.from(FILES_BUCKET).remove([ref.path]);else if(ref.via==="asset"){const A=await getAssets();A&&await A.delete(ref.id)}}catch(e){}}
+};
+async function svgToPng(svg,name){const img=new Image();const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
+  try{await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});const c=document.createElement("canvas");c.width=img.width*3;c.height=img.height*3;const g=c.getContext("2d");g.scale(3,3);g.drawImage(img,0,0);const blob=await new Promise(ok=>c.toBlob(ok,"image/png"));await saveFile(name.replace(/[\\/:*?"<>|]+/g," ").slice(0,80)+".png",blob)}catch(e){setStatus("Couldn't make the picture",true)}finally{URL.revokeObjectURL(url)}}
+function saveResultSnap(snap){const p=S.prot;if(!p||isTpl())return;const n={p:pj(p),f:pf(p)||null};
+  if(!n.p){setStatus("Put this experiment in a project first (Experiments → move it into a folder), then save",true);return}
+  if(snap.svg)snap.svg=snap.svg.replace(/ data-pt="[^"]*"/g,"").replace(/ · click to leave out/g,"").replace(/ · left out, click to add back/g," · left out");
+  Object.assign(snap,{id:uid(),kind:"res",at:Date.now(),exp:p.id,expName:p.name||"Untitled"});
+  fdEdit(n,d=>{d.results=(d.results||[]).concat(snap)});setStatus(`Saved to ${[n.p,n.f?showPath(n.f):""].filter(Boolean).join(" › ")} → Results`)}
+const fSize=b=>b>=1048576?(b/1048576).toFixed(1)+" MB":b>=1024?Math.round(b/1024)+" KB":b+" B";
+const fIcon=nm=>{const x=(nm.split(".").pop()||"").toLowerCase();return /^(xlsx?|ods|csv)$/.test(x)?"📊":x==="pdf"?"📕":/^(png|jpe?g|gif|webp|tiff?|bmp)$/.test(x)?"🖼️":/^(docx?|odt|txt|md)$/.test(x)?"📝":/^(pzfx|prism)$/.test(x)?"📈":/^(pptx?|odp)$/.test(x)?"📽️":/^(zip|7z|rar)$/.test(x)?"🗜️":"📄"};
+let FR={n:null};
+function renderFRes(n,q){const c=$("#home-res");if(!c)return;const on=!q&&n&&n.p!=null&&n.p!=="__none";c.hidden=!on;if(!on){FR.n=null;return}FR.n={p:n.p,f:n.f||null};
+  const here=ftDoc(n),L=((here&&here.results)||[]).map(x=>({x,sub:""}));
+  fdocs().filter(d=>d.project===n.p&&(d.path||"")!==(n.f||"")&&under(d.path||"",n.f||"")).forEach(d=>(d.results||[]).forEach(x=>L.push({x,sub:(d.path||"").slice(n.f?n.f.length+1:0),fp:d.path||""})));
+  L.sort((a,b)=>(b.x.at||0)-(a.x.at||0));$("#fres-n").textContent=L.length?String(L.length):"";
+  if(!c.dataset.init){c.dataset.init=1;if(L.length&&lsGet("bb.fresOpen",true))c.open=true}
+  const fd=t=>{try{return new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}};
+  const fa=document.activeElement;if(fa&&$("#fres-list").contains(fa)&&fa.classList.contains("frnote"))return;
+  const P=Store.data.protocols;
+  $("#fres-list").innerHTML=L.length?L.map(({x,sub,fp})=>{const own=sub?` data-fp="${esc(fp)}"`:"";const tag=sub?`<span class="frsub" title="${esc(showPath(fp))}">📁 ${esc(showPath(sub))}</span>`:"";
+    const ex=x.exp&&P[x.exp]?`<button class="btn sm ghost" type="button" data-fr-go="${esc(x.exp)}" title="Open the experiment">↗ ${esc(P[x.exp].name||x.expName||"Experiment")}</button>`:x.expName?`<span class="note" style="margin:0">${esc(x.expName)}</span>`:"";
+    if(x.kind==="file")return `<div class="fri" data-fr="${esc(x.id)}"${own}><div class="frh"><span class="ic">${fIcon(x.name||"")}</span><span class="tx"><b>${esc(x.name||"file")}</b><small>${esc(fSize(x.size||0))} · ${esc(fd(x.at))}</small></span>${tag}<span class="frb"><button class="btn sm" type="button" data-fr-dl title="Download">⬇ Open</button><button class="btn sm ghost" type="button" data-fr-rm title="Delete" aria-label="Delete">×</button></span></div><input class="frnote" type="text" value="${esc(x.note||"")}" placeholder="Note (optional)" aria-label="Note"></div>`;
+    const f=v=>Number.isFinite(v)?fmtQ(v):"–";
+    return `<div class="fri" data-fr="${esc(x.id)}"${own}><div class="frh"><span class="ic">📊</span><span class="tx"><b>${esc(x.title||"Result")}</b><small>${esc(x.src||"")}${x.sub?" · "+esc(x.sub):""} · ${esc(fd(x.at))}</small></span>${tag}<span class="frb">${ex}${x.svg?`<button class="btn sm" type="button" data-fr-png title="Download the chart">⬇ PNG</button>`:""}<button class="btn sm" type="button" data-fr-gp title="Copy the table (tab separated) for GraphPad or Excel">Copy</button><button class="btn sm ghost" type="button" data-fr-rm title="Delete" aria-label="Delete">×</button></span></div>
+      <details><summary class="note" style="margin:0;cursor:pointer">Table and chart</summary><div class="tablewrap"><table><thead><tr><th>${x.by==="sample"?"Sample":"Group"}</th><th>n</th><th>Mean</th><th>SD</th><th>SEM</th></tr></thead><tbody>${(x.rows||[]).map(r=>`<tr><td>${esc(r.g)}</td><td>${r.n}</td><td><b>${f(r.m)}</b></td><td>${f(r.sd)}</td><td>${f(r.sem)}</td></tr>`).join("")}</tbody></table></div>${x.unit?`<div class="note" style="margin:0">Unit: ${esc(x.unit)}</div>`:""}${x.svg?`<div class="frsvg">${x.svg}</div>`:""}</details>
+      <input class="frnote" type="text" value="${esc(x.note||"")}" placeholder="Note / conclusion (optional)" aria-label="Note"></div>`}).join(""):`<p class="note" style="margin:0">Nothing saved here yet.</p>`}
+function frFind(el){const r=el.closest("[data-fr]");if(!r||!FR.n)return null;const n=r.dataset.fp!=null?{p:FR.n.p,f:r.dataset.fp||null}:FR.n;const d=ftDoc(n);const x=d&&(d.results||[]).find(y=>y.id===r.dataset.fr);return x?{n,x,id:r.dataset.fr}:null}
+async function frAddFiles(files){const n=FR.n;if(!n)return;files=[...files].filter(Boolean);if(!files.length)return;let ok=0;
+  for(const f of files){if(f.size>50*1024*1024){setStatus(`${f.name} is bigger than 50 MB`,true);continue}const id=uid();setStatus(`Uploading ${f.name}…`,true);
+    try{const ref=await FileStore.put(f,id);fdEdit(n,d=>{d.results=(d.results||[]).concat({id,kind:"file",at:Date.now(),name:f.name||"file",size:f.size,type:f.type||"",ref})});ok++}catch(e){setStatus("Couldn't upload: "+(e.message||e),true);break}}
+  if(ok){setStatus(`${ok} file${ok>1?"s":""} added to Results`);const c=$("#home-res");c.open=true;renderHome()}}
+$("#fres-file").addEventListener("change",e=>{frAddFiles(e.target.files);e.target.value=""});
+{const c=$("#home-res");["dragenter","dragover"].forEach(t=>c.addEventListener(t,e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files")){e.preventDefault();c.classList.add("drag")}}));["dragleave","drop"].forEach(t=>c.addEventListener(t,()=>c.classList.remove("drag")));c.addEventListener("drop",e=>{if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();frAddFiles(e.dataTransfer.files)}});
+  c.addEventListener("toggle",()=>lsSet("bb.fresOpen",c.open))}
+$("#fres-list").addEventListener("change",e=>{if(!e.target.classList.contains("frnote"))return;const o=frFind(e.target);if(!o)return;const v=e.target.value.trim();fdEdit(o.n,d=>{const x=(d.results||[]).find(y=>y.id===o.id);if(x){if(v)x.note=v;else delete x.note}})});
+$("#fres-list").addEventListener("click",async e=>{const go=e.target.closest("[data-fr-go]");if(go){const p=Store.data.protocols[go.dataset.frGo];if(p)openProtocol(clone(p));return}
+  const b=e.target.closest("[data-fr-dl],[data-fr-png],[data-fr-gp],[data-fr-rm]");if(!b)return;const o=frFind(b);if(!o)return;const x=o.x;
+  if(b.hasAttribute("data-fr-rm")){if(!confirm(`Delete "${x.kind==="file"?x.name:x.title}" from Results?`))return;if(x.kind==="file"&&x.ref)FileStore.del(x.ref);fdEdit(o.n,d=>{d.results=(d.results||[]).filter(y=>y.id!==o.id)});renderHome();setStatus("Deleted");return}
+  if(b.hasAttribute("data-fr-png")){await svgToPng(x.svg,x.title||"chart");return}
+  if(b.hasAttribute("data-fr-gp")){const f=v=>Number.isFinite(v)?String(+v.toPrecision(6)):"";const t=[["Group","n","Mean","SD","SEM"].join("\t"),...(x.rows||[]).map(r=>[r.g,r.n,f(r.m),f(r.sd),f(r.sem)].join("\t"))].join("\n");try{await navigator.clipboard.writeText(t);setStatus("Table copied")}catch(er){setStatus("Couldn't copy",true)}return}
+  if(b.hasAttribute("data-fr-dl")){setStatus(`Opening ${x.name}…`,true);try{const bl=await FileStore.blob(x.ref);await saveFile(x.name||"file",bl.type?bl:new Blob([bl],{type:x.type||"application/octet-stream"}));setStatus("")}catch(er){setStatus(er.message||"Couldn't open the file",true)}}});
 $("#ftodo-form").addEventListener("submit",e=>{e.preventDefault();const i=$("#ftodo-in"),t=i.value.trim();if(!t)return;ftEdit(L=>L.push({id:uid(),t,done:false,at:Date.now()}));i.value="";i.focus()});
 $("#ftodo-donetog").addEventListener("click",()=>{FT.showDone=!FT.showDone;FT.n&&renderFTodo(FT.n,"")});
 $("#ftodo-list").addEventListener("change",e=>{const r=e.target.closest("[data-td]");if(!r)return;const id=r.dataset.td;
@@ -4200,6 +4272,8 @@ $("#rc-items").addEventListener("input",e=>{const r=e.target.closest(".rcit");if
 $("#rc-items").addEventListener("change",e=>{const r=e.target.closest(".rcit");if(!r)return;if(e.target.dataset.rk==="show"){rcItem(r.dataset.k,c=>c.hide=!e.target.checked);renderRChart()}else if(e.target.dataset.rk==="label")renderRChart()});
 $("#rc-items").addEventListener("click",e=>{const b=e.target.closest("[data-rmv]");if(!b)return;const d=rcData();const keys=d.allItems.map(x=>x.key);const i=keys.indexOf(b.closest(".rcit").dataset.k),j=i+ +b.dataset.rmv;if(j<0||j>=keys.length)return;[keys[i],keys[j]]=[keys[j],keys[i]];keys.forEach((k,o)=>rcItem(k,c=>c.order=o));renderRChart()});
 $("#rc-err").addEventListener("input",e=>{if(!S.assay)return;S.assay.chartErr=e.target.value;queueSave("assays");renderRChart()});
+$("#rc-save").addEventListener("click",()=>{const d=rcData();if(!d||!d.items.length){setStatus("Nothing to save yet",true);return}const err=S.assay.chartErr||"sd";
+  saveResultSnap({title:d.title||S.assay.name||(S.prot&&S.prot.name)||"Microplate",src:"Microplate"+(d.raw?"":" · standard curve"),by:d.by,unit:d.unit||"",err,rows:d.items.map(x=>({g:x.label,n:x.n,m:x.mean,sd:x.sd,sem:x.sem})),svg:rcSVG(d,err)})});
 $("#rc-png").addEventListener("click",async()=>{const d=rcData();if(!d||!d.items.length)return;const svg=rcSVG(d,S.assay.chartErr||"sd");const img=new Image();const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
   try{await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});const c=document.createElement("canvas");c.width=img.width*3;c.height=img.height*3;const g=c.getContext("2d");g.scale(3,3);g.drawImage(img,0,0);const blob=await new Promise(ok=>c.toBlob(ok,"image/png"));
     await saveFile(`${String((S.prot&&S.prot.name)||"results").replace(/[\\/:*?"<>|]+/g," ").slice(0,50)} - ${S.assay.name||"chart"}.png`,blob)}catch(e){setStatus("Couldn't make the picture",true)}finally{URL.revokeObjectURL(url)}});
@@ -4434,7 +4508,7 @@ function renderQuant(){if(!S.prot||!$("#tab-quant"))return;const d=qData(),gs=qG
   $("#dq-res").innerHTML=C.res.length?C.res.map(R=>{const mx=Math.max(...R.groups.map(x=>(x.m||0)+(x.sem||0)),1e-9);
     const noC=R.rows.some(r=>!Number.isFinite(r.rel));
     return `<div style="margin-top:10px"><div style="font-weight:700;margin-bottom:6px">${esc(R.label)}</div><div class="tablewrap"><table class="qtab"><thead><tr><th>Group</th><th>n</th><th>Mean</th><th>SD</th><th>SEM</th><th>CV %</th></tr></thead><tbody>${R.groups.map(x=>`<tr><td class="n">${esc(x.gr)}${x.gr===d.ctrl&&d.mode!=="raw"?' <span class="note">(control)</span>':""}</td><td>${x.n}</td><td><b>${fmtQ(x.m)}</b></td><td>${fmtQ(x.sd)}</td><td>${fmtQ(x.sem)}</td><td>${Number.isFinite(x.cv)?x.cv.toFixed(1):"—"}</td></tr>`).join("")}</tbody></table></div>
-      ${R.groups.some(x=>x.n||x.exPts.length)?`<div class="rcbox" style="margin-top:8px">${rcSVG(qChartD(R),d.cerr||"sd")}</div><div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn sm" data-qpng="${C.res.indexOf(R)}">⬇ PNG</button></div>`:""}${noC?`<div class="note" style="color:var(--warn)">Some samples have no control-group values to compare with.</div>`:""}</div>`}).join(""):`<p class="note">Results appear once you paste measurements.</p>`;
+      ${R.groups.some(x=>x.n||x.exPts.length)?`<div class="rcbox" style="margin-top:8px">${rcSVG(qChartD(R),d.cerr||"sd")}</div><div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn sm" data-qsave="${C.res.indexOf(R)}" title="Save this table and chart to the folder's Results">📁 Save to results</button><button class="btn sm" data-qpng="${C.res.indexOf(R)}">⬇ PNG</button></div>`:""}${noC?`<div class="note" style="color:var(--warn)">Some samples have no control-group values to compare with.</div>`:""}</div>`}).join(""):`<p class="note">Results appear once you paste measurements.</p>`;
 }
 function qChartD(R){const d=qData();const items=R.groups.filter(x=>x.n||x.exPts.length).map((x,i)=>({label:x.gr,key:x.gr,vals:x.v,names:x.names,ids:x.ids,exPts:x.exPts,color:RC_PAL[i%RC_PAL.length],n:x.n,mean:x.m,sd:x.sd,sem:x.sem}));
   return {items,allItems:items,unit:d.mode==="raw"?R.label:`${R.label}, relative to ${d.ctrl}`,by:"group",type:d.ctype||"bar",title:"",ylab:"",ymin:NaN,ymax:NaN}}
@@ -4442,6 +4516,8 @@ function qText(){const C=qCompute();const L=[];C.res.forEach(R=>{L.push(R.label)
 $("#dq-numfmt").addEventListener("input",e=>{qData().numfmt=e.target.value;queueSave("protocols");renderQuant()});
 $("#dq-mode").addEventListener("input",e=>{qData().mode=e.target.value;queueSave("protocols");renderQuant()});
 $("#dq-res").addEventListener("click",e=>{const pt=e.target.closest("[data-pt]");if(!pt)return;const d=qData();d.ex=d.ex||{};const k=pt.getAttribute("data-pt");if(d.ex[k])delete d.ex[k];else d.ex[k]=true;queueSave("protocols");renderQuant();setStatus(d.ex[k]?"Sample left out of the analysis":"Sample back in the analysis")});
+$("#dq-res").addEventListener("click",e=>{const b=e.target.closest("[data-qsave]");if(!b)return;const R=qCompute().res[+b.dataset.qsave];if(!R)return;const d=qData(),err=d.cerr||"sd";
+  saveResultSnap({title:R.label,src:"Densitometry · "+(d.mode==="raw"?"raw ratio":"relative to "+(d.ctrl||"control")),by:"group",unit:"",err,rows:R.groups.filter(x=>x.n).map(x=>({g:x.gr,n:x.n,m:x.m,sd:x.sd,sem:x.sem})),svg:rcSVG(qChartD(R),err)})});
 $("#dq-res").addEventListener("click",async e=>{const b=e.target.closest("[data-qpng]");if(!b)return;const R=qCompute().res[+b.dataset.qpng];if(!R)return;const svg=rcSVG(qChartD(R),qData().cerr||"sd");const img=new Image();const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
   try{await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});const c=document.createElement("canvas");c.width=img.width*3;c.height=img.height*3;const g=c.getContext("2d");g.scale(3,3);g.drawImage(img,0,0);const blob=await new Promise(ok=>c.toBlob(ok,"image/png"));await saveFile(`${R.label.replace(/[\/:*?"<>|]+/g," ")}.png`,blob)}catch(er){setStatus("Couldn't make the picture",true)}finally{URL.revokeObjectURL(url)}});
 $("#dq-gels").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;S.qGel=b.dataset.g;renderQuant()});
