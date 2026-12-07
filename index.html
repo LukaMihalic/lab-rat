@@ -4385,7 +4385,7 @@ function qMap(g,ch){const P=qParse(ch.raw);const col=qPickCol(P,ch.col);const ou
   if(extra){out.msg+=`; ${extra} extra skipped`;out.bad=true}
   const nS=L.filter(l=>l.type==="sample").length;if(!st&&v.length!==nS&&v.length!==L.length&&v.length!==L.filter(l=>l.type!=="empty").length){out.msg+=`. The gel has ${nS} samples; check the order or set the first well`;out.bad=true}
   return out}
-function qCompute(){const d=qData(),gs=qGels();const res={};const order=[];const seenG=new Set();
+function qCompute(){const d=qData(),gs=qGels();if(!d.ex)d.ex={};const res={};const order=[];const seenG=new Set();
   gs.forEach(g=>g.lanes.forEach(l=>{if(l.type==="sample"&&l.name){const gr=qGroup(l.name);if(!seenG.has(gr)){seenG.add(gr);order.push(gr)}}}));
   gs.forEach(g=>{const gd=d.gels[g.id];if(!gd||!gd.ch)return;const maps={};gd.ch.forEach(c=>maps[c.id]=qMap(g,c));
     const usedAsNorm=new Set(gd.ch.map(c=>c.norm).filter(Boolean));
@@ -4393,7 +4393,7 @@ function qCompute(){const d=qData(),gs=qGels();const res={};const order=[];const
       const nc=c.norm&&gd.ch.find(x=>x.id===c.norm);const label=(c.name||"Antibody").trim()+(nc?` / ${(nc.name||"normalizer").trim()}`:"");const key=label.toLowerCase();
       if(!res[key])res[key]={label,rows:[]};
       const bgA=numQ(c.bg)||0,bgB=nc?(numQ(nc.bg)||0):0;const rows=[];g.lanes.forEach((l,i)=>{if(l.type!=="sample")return;const a0=maps[c.id].map[i];if(a0==null)return;const a=a0-bgA;let v=a;if(nc){const b0=maps[nc.id].map[i];if(b0==null)return;const b=b0-bgB;if(!(b>0))return;v=a/b}rows.push({gel:g.name||"Gel",gid:g.id,well:i+1,name:l.name||"?",group:qGroup(l.name),raw:a,norm:v})});
-      const cm=rows.filter(r=>r.group===d.ctrl&&!d.ex[r.gid+":"+r.well]);const cmean=cm.length?cm.reduce((s,r)=>s+r.norm,0)/cm.length:NaN;
+      const cm=rows.filter(r=>r.group===d.ctrl&&!(d.ex&&d.ex[r.gid+":"+r.well]));const cmean=cm.length?cm.reduce((s,r)=>s+r.norm,0)/cm.length:NaN;
       const rawM=d.mode==="raw";d.ex=d.ex||{};rows.forEach(r=>{r.key=r.gid+":"+r.well;r.ex=!!d.ex[r.key];});const rowsIn=rows.filter(r=>!r.ex);rows.forEach(r=>{r.rel=rawM?r.norm:(Number.isFinite(cmean)&&cmean>0?r.norm/cmean:NaN);r.noCtrl=!rawM&&!cm.length});res[key].rows.push(...rows)})});
   Object.values(res).forEach(R=>{const pooledNoCtrl=R.rows.filter(r=>r.noCtrl);if(pooledNoCtrl.length){const cm=R.rows.filter(r=>r.group===d.ctrl&&!r.noCtrl);const m=cm.length?cm.reduce((s,r)=>s+r.norm,0)/cm.length:NaN;pooledNoCtrl.forEach(r=>r.rel=Number.isFinite(m)&&m>0?r.norm/m:NaN)}
     R.groups=order.map(gr=>{const all=R.rows.filter(r=>r.group===gr&&Number.isFinite(r.rel));const rr=all.filter(r=>!r.ex);const v=rr.map(r=>r.rel),names=rr.map(r=>`${r.name} (${r.gel})`),ids=rr.map(r=>r.key),exPts=all.filter(r=>r.ex).map(r=>({v:r.rel,name:`${r.name} (${r.gel})`,id:r.key}));const n=v.length;const m=n?v.reduce((a,b)=>a+b,0)/n:NaN;const sd=n>1?Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/(n-1)):NaN;return{gr,n,m,sd,sem:n>1?sd/Math.sqrt(n):NaN,cv:n>1&&m?100*sd/m:NaN,v,names,ids,exPts}}).filter(x=>x.n||R.rows.some(r=>r.group===x.gr))});
