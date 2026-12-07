@@ -148,7 +148,7 @@ nav.tabs button svg{width:22px;height:22px}
 nav.tabs button[aria-selected="true"]{color:var(--accent)}
 section.tab{display:flex;flex-direction:column;gap:14px;padding-top:14px}
 h2{font-size:15.5px;color:var(--ink);margin:0;font-weight:700;letter-spacing:-.005em}
-section.tab>.row>h2{font-size:22px;letter-spacing:-.015em}
+section.tab>.row>h2,#home-h{font-size:22px;letter-spacing:-.015em}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:12px}
 .docbar{display:flex;gap:8px;align-items:center}
 .docbar select{flex:1;min-width:0}
@@ -465,6 +465,37 @@ table.xl tr.dup input.wl,table.xl tr.dup select.gs{border-color:var(--bad)}
 .fcolors button.sw{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
 .fcolors button.sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--surface) inset}
 .fcolors button.def{font:600 13px var(--sans);border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:7px 12px;cursor:pointer}
+#tab-home.hroot #home-top{position:relative;overflow:hidden;border-radius:20px;padding:22px 22px 20px;border:1px solid var(--line);background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--accent) 22%,transparent) 0%,transparent 55%),linear-gradient(160deg,color-mix(in srgb,var(--accent) 9%,var(--surface)) 0%,var(--surface) 75%);display:flex;flex-direction:column;gap:14px}
+#tab-home.hroot #home-top::after{content:"";position:absolute;right:-40px;bottom:-60px;width:220px;height:220px;border-radius:50%;border:28px solid color-mix(in srgb,var(--accent) 7%,transparent);pointer-events:none}
+#tab-home.hroot #home-top>.row{align-items:flex-start;position:relative;z-index:1}
+#tab-home.hroot #home-h{font-size:28px;letter-spacing:-.02em;line-height:1.15}
+#tab-home.hroot .themebtn{background:var(--surface)}
+.hdate{font:600 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.hstats{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1}
+.hstat{display:flex;align-items:baseline;gap:6px;background:color-mix(in srgb,var(--surface) 80%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--muted)}
+.hstat b{font:700 20px var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
+.hstat.ok b{color:#2E8B57}.hstat.td b{color:#C77D12}
+#tab-home.hroot .crumbs b{font:700 12px var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:6px 2px 0}
+#tab-home.hroot .ftiles{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.ptile{--pc:var(--accent);position:relative;overflow:hidden;gap:10px!important;padding:16px 16px 14px!important;border-radius:16px!important;transition:transform .12s,box-shadow .12s,border-color .12s}
+.ptile::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:var(--pc)}
+.ptile:hover{transform:translateY(-2px);box-shadow:0 8px 22px -12px color-mix(in srgb,var(--pc) 70%,transparent);border-color:color-mix(in srgb,var(--pc) 55%,var(--line))!important}
+.ptile .pt-top{display:flex;align-items:center;justify-content:space-between;width:100%}
+.ptile .pt-ago{font-size:11.5px;color:var(--muted)}
+.ptile .pt-name{font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.ptile .pt-cnt{font-size:12.5px;color:var(--muted);margin-top:-6px}
+.ptile .pt-bar{display:flex;width:100%;height:7px;border-radius:4px;overflow:hidden;background:var(--surface-2);gap:2px}
+.ptile .pt-bar i{display:block;min-width:4px}
+.pt-bar .a,.pt-leg .a{background:#E3A008}.pt-bar .o,.pt-leg .o{background:#3FA66A}.pt-bar .f,.pt-leg .f{background:#D25555}
+.ptile .pt-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
+.ptile .pt-leg span{display:inline-flex;align-items:center;gap:5px}.ptile .pt-leg i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.ptile .pt-last{font-size:12.5px;color:var(--ink);width:100%;border-top:1px solid var(--line);padding-top:9px;display:flex;gap:6px;align-items:baseline;min-width:0}
+.ptile .pt-last small{color:var(--muted);flex:none}.ptile .pt-last span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ptile .pt-todo{position:absolute;top:16px;right:16px;font:600 11.5px var(--sans);color:#C77D12;background:color-mix(in srgb,#F5C211 16%,transparent);border-radius:20px;padding:2px 8px}
+.ptile.none{--pc:var(--muted)}
+.ptile.padd{border-style:dashed!important;background:transparent!important;align-items:center!important;justify-content:center;color:var(--muted)!important;min-height:120px}
+.ptile.padd::before{display:none}.ptile.padd:hover{color:var(--accent)!important;border-color:var(--accent)!important;box-shadow:none}
+.ptile.padd .plus{font-size:28px;line-height:1;font-weight:300}
 .ftiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .ftiles:empty{display:none}
 .ftile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;font:inherit;color:var(--ink)}
@@ -1204,7 +1235,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
 
   <!-- HOME -->
   <section class="tab" id="tab-home">
-    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2>Experiments</h2><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="themebtn" id="home-qbtn" type="button" aria-label="Search experiments" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button class="btn primary" id="home-new">+ New</button></div></div>
+    <div id="home-top"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="hh"><div class="hdate" id="home-date" hidden></div><h2 id="home-h">Experiments</h2></div><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="themebtn" id="home-qbtn" type="button" aria-label="Search experiments" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button class="btn primary" id="home-new">+ New</button></div></div><div class="hstats" id="home-stats" hidden></div></div>
     <div class="card" id="tpl-card" hidden>
       <div class="row" style="justify-content:space-between"><b>Choose a method</b><button class="btn sm ghost" id="tpl-cancel">Cancel</button></div>
       <p class="note" style="margin:0" id="tpl-where"></p>
@@ -3476,11 +3507,25 @@ function renderHome(){
   else{cr.push(n.p==null?`<b>Projects</b>`:`<button data-nav="root">Projects</button>`);
     if(n.p!=null){cr.push("›");const pn=n.p==="__none"?"No project":n.p;cr.push(n.f==null?`<b>${esc(pn)}</b>`:`<button data-nav="proj">${esc(pn)}</button>`)}
     if(n.f!=null){const segs=n.f.split("/");segs.forEach((sg,i)=>{cr.push("›");cr.push(i===segs.length-1?`<b>${esc(sg)}</b>`:`<button data-nav="f" data-path="${esc(segs.slice(0,i+1).join("/"))}">${esc(sg)}</button>`)})}}
-  $("#home-crumbs").innerHTML=cr.join(" ")+(!q&&n.p==null?`<button class="btn sm crumbact" data-act="newproj">+ Project</button>`:"");
+  const isRoot=!q&&n.p==null;$("#tab-home").classList.toggle("hroot",isRoot);
+  $("#home-crumbs").innerHTML=isRoot?(projects.length||every.length?`<b>Projects</b>`:""):cr.join(" ");
+  {const hr=new Date().getHours();$("#home-h").textContent=isRoot?(hr<5?"Working late?":hr<12?"Good morning":hr<18?"Good afternoon":"Good evening"):"Experiments";
+    const dt=$("#home-date"),stt=$("#home-stats");dt.hidden=stt.hidden=!isRoot;
+    if(isRoot){dt.textContent="Overview";
+      const t0=new Date();t0.setDate(1);t0.setHours(0,0,0,0);const act=every.filter(p=>!expDone(p)).length,okM=every.filter(p=>expDone(p)&&!expFailed(p)&&(p.completed||p.updatedAt||0)>=+t0).length;
+      const td=fdocs().reduce((a,d)=>a+(d.todo||[]).filter(x=>!x.done).length,0);
+      stt.innerHTML=`<span class="hstat"><b>${act}</b> in progress</span><span class="hstat ok"><b>${okM}</b> worked this month</span>${td?`<span class="hstat td"><b>${td}</b> to do</span>`:""}<span class="hstat"><b>${every.length}</b> experiments in total</span>`}}
   const cnt=L=>{if(!L.length)return "Empty";const a=L.filter(p=>!expDone(p)).length;return `${L.length} experiment${L.length===1?"":"s"}${a?` · ${a} in progress`:""}`};
   const tile=(label,nav,L,none)=>`<button class="ftile${none?" none":""}" data-go='${esc(JSON.stringify(nav))}'><span class="ic">${folderIcon(lsGet("bb.ficon","C"),none,none?null:folderColor(nav.p,nav.f))}</span><span class="tx"><b lang="en">${esc(label)}</b><span>${cnt(L)}</span></span></button>`;
   let tiles="";
-  if(!q&&n.p==null){tiles=projects.map(g=>tile(g,{p:g,f:null},every.filter(p=>pj(p)===g))).join("");const nn=every.filter(p=>!pj(p));if(nn.length)tiles+=tile("No project",{p:"__none",f:null},nn,true)}
+  const ago=t=>{if(!t)return "";const m=(Date.now()-t)/60000;return m<60?"just now":m<1440?Math.round(m/60)+" h ago":m<2880?"yesterday":m<43200?Math.round(m/1440)+" days ago":new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short"})};
+  const ptile=(label,nav,L,none)=>{const a=L.filter(p=>!expDone(p)).length,o=L.filter(p=>expDone(p)&&!expFailed(p)).length,fl=L.filter(expFailed).length;const lt=L.slice().sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))[0];
+    const col=none?null:folderColor(nav.p,null),C=col&&FCOL[col];const td=none?0:fdocs().filter(d=>d.project===nav.p).reduce((s,d)=>s+(d.todo||[]).filter(x=>!x.done).length,0);
+    return `<button class="ftile ptile${none?" none":""}" data-go='${esc(JSON.stringify(nav))}'${C?` style="--pc:${C[1]}"`:""}><span class="pt-top"><span class="ic">${folderIcon(lsGet("bb.ficon","C"),none,none?null:col)}</span>${td?"":`<span class="pt-ago">${esc(ago(lt&&lt.updatedAt))}</span>`}</span>${td?`<span class="pt-todo">☐ ${td} to do</span>`:""}
+      <b class="pt-name" lang="en">${esc(label)}</b><span class="pt-cnt">${L.length?`${L.length} experiment${L.length===1?"":"s"}${td&&lt?" · "+esc(ago(lt.updatedAt)):""}`:"Empty"}</span>
+      ${L.length?`<span class="pt-bar">${a?`<i class="a" style="flex:${a}"></i>`:""}${o?`<i class="o" style="flex:${o}"></i>`:""}${fl?`<i class="f" style="flex:${fl}"></i>`:""}</span><span class="pt-leg">${a?`<span><i class="a"></i>${a} in progress</span>`:""}${o?`<span><i class="o"></i>${o} worked</span>`:""}${fl?`<span><i class="f"></i>${fl} didn't work</span>`:""}</span>`:""}
+      ${lt?`<span class="pt-last"><small>Latest</small><span>${esc(lt.name||"Untitled")}</span></span>`:""}</button>`};
+  if(!q&&n.p==null){tiles=projects.map(g=>ptile(g,{p:g,f:null},every.filter(p=>pj(p)===g))).join("");const nn=every.filter(p=>!pj(p));if(nn.length)tiles+=ptile("No project",{p:"__none",f:null},nn,true);tiles+=`<button class="ftile ptile padd" type="button" data-act="newproj"><span class="plus">+</span><b>New project</b></button>`}
   else if(!q&&n.p!=null&&n.p!=="__none")tiles=folders.map(f=>{const path=(n.f?n.f+"/":"")+f;return tile(f,{p:n.p,f:path},every.filter(p=>pj(p)===n.p&&under(pf(p),path)))}).join("");
   $("#home-folders").innerHTML=tiles;
   // list
@@ -3493,7 +3538,7 @@ function renderHome(){
   let L=root?base.slice():base.filter(p=>f==="all"||(f==="done"?expDone(p)&&!expFailed(p):f==="fail"?expFailed(p):!expDone(p)));
   const crd=p=>p.created||p.updatedAt||0;
   L.sort(root?(a,b)=>(b.updatedAt||0)-(a.updatedAt||0):so==="new"?(a,b)=>crd(b)-crd(a):so==="old"?(a,b)=>crd(a)-crd(b):so==="name"?(a,b)=>String(a.name).localeCompare(String(b.name)):(a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  if(root)L=L.filter(p=>!expDone(p)).slice(0,4);
+  if(root)L=[];
   $("#home-filter").hidden=root;$("#home-sort").hidden=root;
   const abs=p=>{const m=new Map();[...stepAbs(p,"p").map(v=>({ab1:v})),...(p.imgs||[])].forEach(s=>{const v=String(s.ab1||"").replace(/\s*\b1\s*:\s*[\d\s.,]+$/,"").replace(/^anti[- ]?/i,"").trim();if(v&&!m.has(v.toLowerCase()))m.set(v.toLowerCase(),v)});return [...m.values()]};
   const card=p=>{const nG=Object.values(Store.data.experiments).filter(x=>x.protoId===p.id).reduce((n,x)=>n+gelsOf(x.id).filter(g=>!g.draft).length,0),nA=Object.values(Store.data.assays).filter(x=>x.protoId===p.id).length;
@@ -3550,7 +3595,7 @@ $("#home-qbtn").addEventListener("click",()=>{const q=$("#home-q");if(q.hidden){
 $("#home-q").addEventListener("blur",e=>{setTimeout(()=>{const q=$("#home-q");if(!q.value&&document.activeElement!==q)q.hidden=true},150)});
 $("#home-q").addEventListener("keydown",e=>{if(e.key==="Escape"){e.target.value="";renderHome();e.target.blur()}});
 $("#home-crumbs").addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(a){const t=document.createElement("button");t.dataset.act=a.dataset.act;t.hidden=true;$("#home-acts").appendChild(t);t.click();t.remove();return}const b=e.target.closest("[data-nav]");if(!b)return;$("#home-q").value="";const n=hNav();setNav(b.dataset.nav==="root"?{p:null,f:null}:b.dataset.nav==="f"?{p:n.p,f:b.dataset.path}:{p:n.p,f:null})});
-$("#home-folders").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;try{setNav(JSON.parse(b.dataset.go))}catch(_){}});
+$("#home-folders").addEventListener("click",e=>{const ac=e.target.closest("[data-act]");if(ac){const t=document.createElement("button");t.dataset.act=ac.dataset.act;t.hidden=true;$("#home-acts").appendChild(t);t.click();t.remove();return}const b=e.target.closest("[data-go]");if(!b)return;try{setNav(JSON.parse(b.dataset.go))}catch(_){}});
 // drag experiments into folders
 (function expDrag(){const list=$("#home-list");let st=null,sup=false;const ghost=document.createElement("div");ghost.className="dragghost";
   const target=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&(el.closest("#home-folders .ftile[data-go]")||el.closest("#home-crumbs button[data-nav]"))};
