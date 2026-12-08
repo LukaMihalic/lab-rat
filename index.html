@@ -1188,6 +1188,11 @@ html.oncal #cal-btn{background:var(--accent);border-color:var(--accent);color:va
 ul.todo{list-style:none;margin:6px 0 4px;padding:0}
 ul.todo li{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}
 ul.todo li:last-child{border-bottom:0}
+.apull{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface-2)}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;max-height:260px;overflow:auto}
+.pchips label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:4px 10px 4px 7px;font-size:13px;cursor:pointer}
+.pchips label:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.pchips label.have{opacity:.5}.pchips input{margin:0;accent-color:var(--accent);width:16px!important;height:16px;min-width:0;flex:none;padding:0}.pchips label{white-space:nowrap}
 .todo li .tgrip{flex:none;border:0;background:transparent;color:var(--muted);cursor:grab;touch-action:none;font-size:15px;line-height:1;width:20px;height:28px;margin:0 -4px 0 -4px;padding:0;border-radius:6px;opacity:.55}
 .todo li .tgrip:hover,.todo li .tgrip:focus-visible{opacity:1;background:var(--surface-2)}
 .todo li.tdrag{background:var(--surface);box-shadow:0 6px 18px -6px rgba(0,0,0,.35);border-radius:8px;position:relative;z-index:5}
@@ -1446,9 +1451,15 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
         <div class="row"><button class="btn sm" id="a-copy">Copy</button><button class="btn sm primary" id="a-send">Send to gel</button><button class="btn sm primary" id="a-wbgo" hidden>Send</button></div>
       </div>
       <p class="note" style="margin:0" id="a-wbnote" hidden>Sends these concentrations to another experiment. They appear in its <b>Samples</b> tab; in a Western blot you then pick gels and wells and send them to the gel.</p>
+      <div class="apull" id="a-pull" hidden>
+        <div class="row" style="gap:8px;align-items:flex-end"><label class="f" style="flex:1;min-width:14rem">Take sample names from<select id="a-pull-exp"></select></label><button class="btn sm ghost" type="button" id="a-pull-x">Close</button></div>
+        <div class="row" style="gap:6px;justify-content:space-between"><span class="note" style="margin:0" id="a-pull-info"></span><span class="row" style="gap:4px"><button class="btn sm ghost" type="button" data-pall="1">All</button><button class="btn sm ghost" type="button" data-pall="0">None</button></span></div>
+        <div class="pchips" id="a-pull-list"></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn sm primary" type="button" id="a-pull-go">Add samples</button></div>
+      </div>
       <p class="note" style="margin:0" id="a-gelnote">Pick a <b>Gel</b> and <b>Well</b> for any sample to place it exactly. Samples left on Auto fill the free wells in order.</p>
       <div class="row" style="justify-content:space-between">
-        <div class="row"><span class="addn"><input class="nrows" id="a-smp-add-n" type="number" min="1" max="200" value="5" aria-label="How many"><button class="btn sm ghost" id="a-smp-add">Add rows</button></span><button class="btn sm ghost" data-reprm title="Remove the last measurement column if it is empty">− Measurement</button><button class="btn sm ghost" id="a-rep-add" data-repadd>+ Measurement</button></div>
+        <div class="row"><span class="addn"><input class="nrows" id="a-smp-add-n" type="number" min="1" max="200" value="5" aria-label="How many"><button class="btn sm ghost" id="a-smp-add">Add rows</button></span><button class="btn sm" id="a-pull-btn" type="button" title="Take sample names from another experiment, e.g. the homogenization">↓ Samples from experiment</button><button class="btn sm ghost" data-reprm title="Remove the last measurement column if it is empty">− Measurement</button><button class="btn sm ghost" id="a-rep-add" data-repadd>+ Measurement</button></div>
         <div class="row" style="gap:6px"><select class="xfmt" id="a-xfmt" style="width:auto" aria-label="Export format"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV</option><option value="pdf">PDF</option><option value="docx">Word (.docx)</option></select><button class="btn sm" id="a-export">Export</button><button class="btn sm ghost danger" id="a-smp-clear">Clear samples</button></div>
       </div>
       <textarea class="copyarea" id="a-copyarea" hidden readonly></textarea>
@@ -4423,6 +4434,33 @@ function cellPaste(e){
 $("#a-stds").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;S.assay.stds.splice(+b.dataset.rm,1);renderAssayRows();renderAssay();queueSave("assays")});
 $("#a-samples").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;S.assay.samples.splice(+b.dataset.rm,1);renderAssayRows();renderAssay();queueSave("assays")});
 $("#a-std-add").addEventListener("click",()=>{const n0=S.assay.stds.length;for(let k=0,K=Math.max(1,Math.min(200,parseInt($("#a-std-add-n").value)||1));k<K;k++)S.assay.stds.push({c:"",r:[]});queueSave("assays");renderAssayRows();renderAssay();$(`#as-${n0}-c`).focus()});
+// ---- pull sample names from another experiment (homogenization, BCA…) ----
+function expSmpNames(p){const out=[],seen=new Set();const add=n=>{n=(n||"").trim();if(n&&!seen.has(n)){seen.add(n);out.push(n)}};
+  (p.stored||[]).forEach(x=>add(x.name));
+  Object.values(Store.data.assays).filter(a=>a.protoId===p.id&&(!S.assay||a.id!==S.assay.id)).sort((a,b)=>(a.created||0)-(b.created||0)).forEach(a=>(a.samples||[]).forEach(x=>{if(!x.ref)add(x.name)}));
+  ((p.smp&&p.smp.manual)||[]).forEach(x=>add(x.name));return out}
+function pullSources(){const me=S.prot;if(!me)return[];const isH=p=>/homogeni|lysate/i.test((p.templateName||"")+" "+(p.name||"")+" "+(p.label||""));
+  return Object.values(Store.data.protocols).filter(p=>p.id!==me.id&&!p.isTemplate).map(p=>({p,names:expSmpNames(p)})).filter(o=>o.names.length)
+    .map(o=>{const a=pj(o.p),b=pj(me);o.near=a&&a===b?((pf(o.p)||"")===(pf(me)||"")?2:1):0;o.h=isH(o.p)?1:0;return o})
+    .sort((x,y)=>y.near-x.near||y.h-x.h||(y.p.updatedAt||0)-(x.p.updatedAt||0))}
+function renderPull(){const L=pullSources();const sel=$("#a-pull-exp");const keep=sel.value;
+  if(!L.length){sel.innerHTML=`<option value="">No experiments with samples yet</option>`;$("#a-pull-list").innerHTML=`<p class="note" style="margin:0">Sample names come from another experiment's <b>Stored</b> list or its protein assay (BCA/Lowry). Add them there first.</p>`;$("#a-pull-info").textContent="";$("#a-pull-go").disabled=true;return}
+  const grp=[["Same folder",2],["Same project",1],["Other experiments",0]];
+  sel.innerHTML=grp.map(([t,k])=>{const G=L.filter(o=>o.near===k);return G.length?`<optgroup label="${t}">${G.map(o=>`<option value="${esc(o.p.id)}">${esc(o.p.name||"Untitled")} · ${o.names.length} sample${o.names.length>1?"s":""}</option>`).join("")}</optgroup>`:""}).join("");
+  if(keep&&L.some(o=>o.p.id===keep))sel.value=keep;renderPullList()}
+function renderPullList(){const p=Store.data.protocols[$("#a-pull-exp").value];const names=p?expSmpNames(p):[];const have=new Set((S.assay.samples||[]).map(x=>(x.name||"").trim()).filter(Boolean));
+  $("#a-pull-list").innerHTML=names.map(n=>`<label${have.has(n)?' class="have" title="Already in the table"':""}><input type="checkbox" value="${esc(n)}"${have.has(n)?"":" checked"}>${esc(n)}</label>`).join("");
+  const k=names.filter(n=>have.has(n)).length;$("#a-pull-info").textContent=`${names.length} sample${names.length===1?"":"s"}`+(k?` · ${k} already in the table`:"");updPullGo()}
+function updPullGo(){const n=$$("#a-pull-list input:checked").length;const b=$("#a-pull-go");b.disabled=!n;b.textContent=n?`Add ${n} sample${n>1?"s":""}`:"Add samples"}
+$("#a-pull-btn").addEventListener("click",()=>{const w=$("#a-pull");w.hidden=!w.hidden;if(!w.hidden)renderPull()});
+$("#a-pull-x").addEventListener("click",()=>{$("#a-pull").hidden=true});
+$("#a-pull-exp").addEventListener("change",renderPullList);
+$("#a-pull-list").addEventListener("change",updPullGo);
+$("#a-pull").addEventListener("click",e=>{const b=e.target.closest("[data-pall]");if(!b)return;$$("#a-pull-list input").forEach(i=>i.checked=b.dataset.pall==="1");updPullGo()});
+$("#a-pull-go").addEventListener("click",()=>{const names=$$("#a-pull-list input:checked").map(i=>i.value);if(!names.length)return;const A=S.assay;A.samples=A.samples||[];let k=0;
+  A.samples.forEach(x=>{if(k<names.length&&!x.ref&&!(x.name||"").trim()&&!(x.r||[]).some(v=>String(v).trim())){x.name=names[k++]}});
+  while(k<names.length)A.samples.push({name:names[k++],dil:"",r:[]});
+  queueSave("assays");renderAssayRows();renderAssay();$("#a-pull").hidden=true;setStatus(`${names.length} sample${names.length>1?"s":""} added`)});
 $("#a-smp-add").addEventListener("click",()=>{const n0=S.assay.samples.length;for(let k=0,K=Math.max(1,Math.min(200,parseInt($("#a-smp-add-n").value)||1));k<K;k++)S.assay.samples.push({name:"",dil:"",r:[]});queueSave("assays");renderAssayRows();renderAssay();const e=$(`#ap-${n0}-n`);e&&e.focus()});
 $$("[data-repadd]").forEach(b=>b.addEventListener("click",()=>{S.assay.reps++;renderAssayRows();renderAssay();queueSave("assays");setStatus(`${S.assay.reps} measurements per row (standards and samples)`)}));
 $$("[data-reprm]").forEach(b=>b.addEventListener("click",()=>{const A=S.assay,k=A.reps-1;if(A.reps<=1)return;const used=[...A.stds,...A.samples].some(o=>String((o.r||[])[k]??"").trim()!=="");if(used){setStatus(`Column A ${A.reps} has values; clear them first`,true);return}A.reps--;[...A.stds,...A.samples].forEach(o=>{if(o.r&&o.r.length>A.reps)o.r.length=A.reps});renderAssayRows();renderAssay();queueSave("assays")}));
