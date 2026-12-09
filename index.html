@@ -4663,6 +4663,15 @@ $("#a-sod-fill").addEventListener("click",()=>{const A=S.assay;A.sod=A.sod||{pro
 $("#a-samples").addEventListener("input",e=>{const t=e.target;if(!t.matches("[data-sodp]"))return;const A=S.assay;A.sod=A.sod||{};A.sod.prot=A.sod.prot||{};const k=t.dataset.sodp;const v=t.value.trim();if(v)A.sod.prot[k]=v;else delete A.sod.prot[k];
   $$(`#a-samples [data-sodp]`).forEach(x=>{if(x!==t&&x.dataset.sodp===k)x.value=v});renderAssay();queueSave("assays")});
 $("#a-samples").addEventListener("change",e=>{if(e.target.matches(".nm")&&S.assay&&S.assay.rawMode==="sod")renderAssayRows()});
+$("#a-samples").addEventListener("paste",e=>{const t=e.target;if(!t.matches||!t.matches("[data-sodp]"))return;const txt=(e.clipboardData||window.clipboardData).getData("text");if(!/[\t\n]/.test(txt.trim()))return;e.preventDefault();
+  const A=S.assay;A.sod=A.sod||{};A.sod.prot=A.sod.prot||{};const P=A.sod.prot;let lines=txt.replace(/\r/g,"").replace(/\n+$/,"").split("\n").map(l=>l.split("\t").map(c=>c.trim()));
+  const isNum=v=>/^-?\d+([.,]\d+)?$/.test(v);if(lines.length>1&&!lines[0].some(isNum))lines=lines.slice(1);
+  const r0=+t.closest("tr").dataset.i;let n=0;
+  if(lines.some(c=>c.length>1&&c[0]&&!isNum(c[0]))){lines.forEach(c=>{const v=c.slice(1).find(isNum);if(c[0]&&v){P[sodNorm(c[0])]=v;n++}})}
+  else{const vals=lines.map(c=>c[0]).filter(v=>v!=="");const rows=A.samples.slice(r0).filter(x=>(x.name||"").trim());const keys=[...new Set(rows.map(x=>sodNorm(x.name)))];
+    if(vals.length===keys.length&&vals.length!==rows.length)keys.forEach((k,i)=>{P[k]=vals[i];n++});
+    else{let i=0;A.samples.slice(r0).forEach(x=>{if(i>=vals.length||!(x.name||"").trim())return;P[sodNorm(x.name)]=vals[i++];n++})}}
+  queueSave("assays");renderAssayRows();renderAssay();setStatus(`Protein pasted (${n} value${n===1?"":"s"})`)});
 $("#sod-box").addEventListener("click",e=>{const pt=e.target.closest("[data-pt]");if(!pt||!S.assay)return;const k=pt.getAttribute("data-pt");const W=S.assay.samples.filter(x=>sodKey((x.name||"").trim())===k);if(!W.length)return;const ex=!W.every(x=>x.ex);W.forEach(x=>{if(ex)x.ex=true;else delete x.ex});queueSave("assays");renderAssay();setStatus(ex?`${k} left out`:`${k} back in`)});
 $("#sod-st").addEventListener("click",e=>{const tr=e.target.closest("tr");if(!tr||!tr.title)return;const k=tr.cells[0].textContent;S.assay.samples.filter(x=>sodKey((x.name||"").trim())===k).forEach(x=>delete x.ex);queueSave("assays");renderAssay()});
 $("#sod-copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(sodTSV());setStatus("Tables copied")}catch(e){setStatus("Couldn't copy",true)}});
