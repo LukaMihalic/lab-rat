@@ -365,6 +365,7 @@ table.xl tr.dup input.wl,table.xl tr.dup select.gs{border-color:var(--bad)}
 .fri .frsvg{max-width:520px;background:#fff;border-radius:8px}.fri .frsvg svg{width:100%;height:auto;display:block}
 .fri table{font-size:12.5px;border-collapse:collapse;width:auto;min-width:280px}.fri td,.fri th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:right}.fri td:first-child,.fri th:first-child{text-align:left}
 .fri .frsub{font-size:11.5px;color:var(--muted);background:var(--surface-2);border-radius:6px;padding:1px 6px}
+#fsmp-ta[readonly]{background:var(--surface-2);color:var(--muted);cursor:default}
 #home-res.drag{outline:2px dashed var(--accent);outline-offset:2px}
 .pbar .phome{background:none;border:0;color:var(--accent);cursor:pointer;padding:4px;margin-left:-4px;display:grid;place-items:center;border-radius:8px}.pbar .phome:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}.pbar .phome svg{width:20px;height:20px}
 .pbar .back{background:none;border:0;color:var(--accent);font:600 14px var(--sans);cursor:pointer;padding:4px 0;white-space:nowrap}
@@ -1298,6 +1299,12 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
     <div class="fcolors" id="home-color" hidden></div>
     <div class="ghead" id="home-lhead" hidden></div>
     <div class="plist" id="home-list"></div>
+    <details class="card fres" id="home-smp" hidden><summary><span>Samples <small id="fsmp-n"></small></span></summary>
+      <div class="note" style="margin:0" id="fsmp-hint"></div>
+      <textarea id="fsmp-ta" spellcheck="false" style="min-height:120px;font-size:14px;font-family:var(--sans)" placeholder="One sample per line, in order, e.g.&#10;1. NCD+CTR;FIZ&#10;2. NCD+CTR;FIZ&#10;1. NCD+STZ;FIZ"></textarea>
+      <div class="row" style="gap:8px;justify-content:space-between"><span class="row" style="gap:6px"><select id="fsmp-src" style="width:auto;max-width:18rem" aria-label="Experiment to take names from"></select><button class="btn sm" type="button" id="fsmp-take">Take names</button></span>
+        <span class="row" style="gap:6px"><button class="btn sm ghost" type="button" id="fsmp-own" hidden>Separate list for this folder</button><button class="btn sm ghost" type="button" id="fsmp-up" hidden></button><button class="btn sm ghost" type="button" id="fsmp-go" hidden></button></span></div>
+    </details>
     <details class="card fres" id="home-res" hidden><summary><span>Results <small id="fres-n"></small></span></summary>
       <div class="note" style="margin:0" id="fres-hint">Results saved from experiments in this folder, and your own files (Excel, PDF, Prism, images…). In an experiment use <b>📁 Save to results</b> under a chart.</div>
       <div class="row" style="gap:8px"><label class="btn sm" style="cursor:pointer">+ Add files<input id="fres-file" type="file" multiple hidden></label><span class="note" style="margin:0">or drop files here</span></div>
@@ -1625,7 +1632,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <div class="tablewrap"><table class="xl" id="sm-table"></table></div>
       <p class="note" style="margin:0" id="sm-hidden" hidden></p>
       <div class="row" style="justify-content:space-between">
-        <div class="row"><button class="btn sm ghost" id="sm-all">Select all</button><button class="btn sm ghost" id="sm-none">Select none</button><span class="addn"><input class="nrows" id="sm-add-n" type="number" min="1" max="200" value="1" aria-label="How many"><button class="btn sm ghost" id="sm-add">Add samples by hand</button></span></div>
+        <div class="row"><button class="btn sm ghost" id="sm-all">Select all</button><button class="btn sm ghost" id="sm-none">Select none</button><span class="addn"><input class="nrows" id="sm-add-n" type="number" min="1" max="200" value="1" aria-label="How many"><button class="btn sm ghost" id="sm-add">Add samples by hand</button></span><button class="btn sm" type="button" id="sm-fold" title="Add the sample names from this folder's Samples list">↓ Folder samples</button></div>
         <div class="row"><span class="row" style="gap:6px"><select class="xfmt" id="sm-xfmt" style="width:auto" aria-label="Export format"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV</option><option value="pdf">PDF</option><option value="docx">Word (.docx)</option></select><button class="btn sm" id="sm-export">Export</button></span><button class="btn primary" id="sm-send">Send to gel</button><button class="btn" id="sm-copy" hidden>Copy</button></div>
       </div>
       <div class="flags" id="sm-flags"></div>
@@ -1687,7 +1694,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <p class="note" style="margin:0" id="st-sum"></p>
       <div class="pledit" style="gap:8px">
         <b style="font-size:14px">Add samples</b>
-        <label class="f">Sample names, one per line<textarea id="st-names" style="min-height:70px;font-family:var(--sans);font-size:14px" placeholder="e.g.&#10;HC rat 1&#10;HC rat 2&#10;OB rat 1"></textarea></label>
+        <div class="row" style="justify-content:flex-end;margin-bottom:-6px"><button class="btn sm" type="button" id="st-fold" title="Put the names from this folder's Samples list here">↓ Folder samples</button></div><label class="f">Sample names, one per line<textarea id="st-names" style="min-height:70px;font-family:var(--sans);font-size:14px" placeholder="e.g.&#10;HC rat 1&#10;HC rat 2&#10;OB rat 1"></textarea></label>
         <div class="grid3"><label class="f">Aliquots each<input id="st-n" type="number" min="1" value="1" inputmode="numeric"></label><label class="f">µL per aliquot<input id="st-vol" inputmode="decimal" placeholder="e.g. 50"></label><label class="f">Lab<input id="st-lab" list="st-labs" placeholder="e.g. Lab 3"></label></div>
         <div class="row" style="align-items:flex-end;flex-wrap:wrap"><label class="f" style="flex:1;min-width:8em">Freezer<input id="st-fr" list="st-frs"></label><label class="f" style="flex:1.4;min-width:10em">Box / rack<input id="st-box" list="st-boxes" placeholder="e.g. Box 3, rack B"></label><button class="btn primary" id="st-add" type="button">Store</button></div>
         <datalist id="st-frs"></datalist><datalist id="st-boxes"></datalist><datalist id="st-labs"></datalist>
@@ -3602,7 +3609,7 @@ function renderHome(){
   lh.innerHTML=root?`<span>Continue</span><span></span>`:`<span>${n.f?"In this folder":"Not in a folder"}</span><span>${L.length}</span>`;
   const mini=p=>{const steps=p.steps||[],dn=(p.done||[]).filter(id=>steps.some(x=>x.id===id)).length;const cat=catOfExp(p);
     return `<button class="minirow pmain" data-p="${esc(p.id)}">${micon(cat,1)}<span class="mn">${esc(p.name||"Untitled")}</span>${steps.length?`<span class="mp"><span class="prog"><i style="width:${Math.round(100*dn/steps.length)}%"></i></span><span class="mc">${dn}/${steps.length}</span></span>`:""}</button>`};
-  try{renderFTodo(n,q)}catch(e){}try{renderFRes(n,q)}catch(e){console.error(e)}
+  try{renderFTodo(n,q)}catch(e){}try{renderFRes(n,q)}catch(e){console.error(e)}try{renderFSmp(n,q)}catch(e){console.error(e)}
   $("#home-list").classList.toggle("minilist",root);
   const byStatus=()=>{const G=[["active","In progress",L.filter(p=>!expDone(p))],["ok","Worked",L.filter(p=>expDone(p)&&!expFailed(p))],["fail","Didn't work",L.filter(expFailed)]].filter(g=>g[2].length);
       return G.map(([k,t,ps])=>`<div class="ghead sthead st-${k}"><span>${t}</span><span>${ps.length}</span></div>`+ps.map(card).join("")).join("")};
@@ -3930,6 +3937,39 @@ async function frAddFiles(files){const n=FR.n;if(!n)return;files=[...files].filt
   for(const f of files){if(f.size>50*1024*1024){setStatus(`${f.name} is bigger than 50 MB`,true);continue}const id=uid();setStatus(`Uploading ${f.name}…`,true);
     try{const ref=await FileStore.put(f,id);fdEdit(n,d=>{d.results=(d.results||[]).concat({id,kind:"file",at:Date.now(),name:f.name||"file",size:f.size,type:f.type||"",ref})});ok++}catch(e){setStatus("Couldn't upload: "+(e.message||e),true);break}}
   if(ok){setStatus(`${ok} file${ok>1?"s":""} added to Results`);const c=$("#home-res");c.open=true;renderHome()}}
+// ---------- folder Samples list (inherited by subfolders) ----------
+const fsmpOwn=n=>{const d=ftDoc(n);return d&&Array.isArray(d.samples)&&d.samples.length?d.samples:null};
+function fsmpFor(proj,path){if(!proj)return null;let f=path||"";for(;;){const own=fsmpOwn({p:proj,f:f||null});if(own)return{names:own,p:proj,f:f||null};if(!f)return null;f=f.includes("/")?f.slice(0,f.lastIndexOf("/")):""}}
+const fsmpLabel=o=>o.f?showPath(o.f):o.p;
+const fsmpParse=t=>String(t||"").replace(/\r/g,"").split("\n").map(x=>x.split("\t")[0].trim()).filter(Boolean);
+let FSM={n:null,t:0};
+function renderFSmp(n,q){const c=$("#home-smp");const on=!q&&n&&n.p!=null&&n.p!=="__none";c.hidden=!on;if(!on){FSM.n=null;return}FSM.n={p:n.p,f:n.f||null};
+  const own=fsmpOwn(FSM.n),eff=fsmpFor(n.p,n.f||""),inh=!own&&eff;const par=n.f?fsmpFor(n.p,n.f.includes("/")?n.f.slice(0,n.f.lastIndexOf("/")):""):null;
+  const L=eff?eff.names:[];$("#fsmp-n").textContent=L.length?String(L.length):"";
+  const ta=$("#fsmp-ta");if(document.activeElement!==ta){ta.value=L.join("\n");ta.readOnly=!!inh}
+  $("#fsmp-hint").innerHTML=inh?`Using the list from <b>📁 ${esc(fsmpLabel(eff))}</b>. Make a separate list if this folder has different samples.`:`One sample per line, in order (paste from Excel works). Experiments in this ${n.f?"folder":"project"}${n.f?"":" and all its folders"} can add these names with <b>↓ Folder samples</b> (plates, WB Samples, Stored).`;
+  $("#fsmp-own").hidden=!inh;$("#fsmp-go").hidden=!inh;if(inh)$("#fsmp-go").textContent=`Edit in ${fsmpLabel(eff)}`;
+  $("#fsmp-up").hidden=!(own&&par);if(own&&par)$("#fsmp-up").textContent=`Use ${fsmpLabel(par)}'s list instead`;
+  const S2=protList().filter(p=>pj(p)===n.p&&under(pf(p)||"",n.f||"")).map(p=>({p,names:expSmpNames(p)})).filter(o=>o.names.length);
+  const sel=$("#fsmp-src");if(document.activeElement!==sel){sel.innerHTML=S2.length?S2.map(o=>`<option value="${esc(o.p.id)}">${esc(o.p.name||"Untitled")} · ${o.names.length}</option>`).join(""):`<option value="">No experiment with samples yet</option>`}
+  $("#fsmp-take").disabled=!S2.length;
+  if(!c.dataset.init){c.dataset.init=1;c.open=lsGet("bb.fsmpOpen",false)}}
+function fsmpSave(list){if(!FSM.n)return;fdEdit(FSM.n,d=>{if(list&&list.length)d.samples=list;else delete d.samples})}
+$("#fsmp-ta").addEventListener("input",e=>{if(e.target.readOnly)return;clearTimeout(FSM.t);const v=e.target.value;FSM.t=setTimeout(()=>{fsmpSave(fsmpParse(v));$("#fsmp-n").textContent=fsmpParse(v).length||""},600)});
+$("#fsmp-ta").addEventListener("blur",e=>{if(e.target.readOnly)return;clearTimeout(FSM.t);const L=fsmpParse(e.target.value);fsmpSave(L);e.target.value=L.join("\n");$("#fsmp-n").textContent=L.length||""});
+$("#fsmp-take").addEventListener("click",()=>{const p=Store.data.protocols[$("#fsmp-src").value];if(!p)return;const L=expSmpNames(p);const cur=fsmpOwn(FSM.n);if(cur&&cur.length&&!confirm(`Replace the ${cur.length} names in this list with ${L.length} names from "${p.name}"?`))return;fsmpSave(L);renderHome();setStatus(`${L.length} sample names saved to this list`)});
+$("#fsmp-own").addEventListener("click",()=>{const e=fsmpFor(FSM.n.p,FSM.n.f||"");fsmpSave(e?e.names.slice():[]);renderHome();const ta=$("#fsmp-ta");ta.readOnly=false;ta.focus()});
+$("#fsmp-up").addEventListener("click",()=>{if(!confirm("Delete this folder's own list and use the parent's list?"))return;fsmpSave(null);renderHome()});
+$("#fsmp-go").addEventListener("click",()=>{const e=fsmpFor(FSM.n.p,FSM.n.f||"");if(e){setNav({p:e.p,f:e.f});$("#home-smp").open=true}});
+$("#home-smp").addEventListener("toggle",e=>lsSet("bb.fsmpOpen",e.target.open));
+function curFolderSamples(){const p=S.prot;if(!p)return null;if(!pj(p)){setStatus("Put this experiment in a project first; the sample list lives in the project or folder",true);return null}const e=fsmpFor(pj(p),pf(p)||"");if(!e){setStatus(`No sample list yet: open the ${pf(p)?"folder":"project"} on the Experiments page and fill in its Samples section`,true);return null}return e}
+function namePick(anchor,names,have,onAdd,title){document.querySelectorAll(".lnpick").forEach(x=>x.remove());const P=document.createElement("div");P.className="lnpick";
+  P.innerHTML=`<div class="row" style="justify-content:space-between;gap:6px"><b style="font-size:13px">${esc(title||"Add samples")}</b><span class="row" style="gap:4px"><button class="btn sm ghost" type="button" data-pall="1">All</button><button class="btn sm ghost" type="button" data-pall="0">None</button></span></div><div class="pchips">${names.map(n=>`<label${have.has(n)?' class="have" title="Already here"':""}><input type="checkbox" value="${esc(n)}"${have.has(n)?"":" checked"}>${esc(n)}</label>`).join("")}</div><div class="row" style="justify-content:flex-end;gap:6px"><button class="btn sm ghost" type="button" data-x>Cancel</button><button class="btn sm primary" type="button" data-go></button></div>`;
+  document.body.appendChild(P);const r=anchor.getBoundingClientRect();P.style.top=Math.max(8,Math.min(r.bottom+6,innerHeight-P.offsetHeight-8))+"px";P.style.left=Math.max(10,Math.min(r.left,innerWidth-P.offsetWidth-10))+"px";
+  const go=P.querySelector("[data-go]");const upd=()=>{const k=P.querySelectorAll(".pchips input:checked").length;go.disabled=!k;go.textContent=k?`Add ${k}`:"Add"};upd();
+  const close=()=>{P.remove();document.removeEventListener("mousedown",out,true)};const out=e=>{if(!P.contains(e.target))close()};setTimeout(()=>document.addEventListener("mousedown",out,true),0);
+  P.addEventListener("change",upd);P.addEventListener("click",e=>{const b=e.target.closest("[data-pall]");if(b){P.querySelectorAll(".pchips input").forEach(i=>i.checked=b.dataset.pall==="1");upd();return}if(e.target.closest("[data-x]")){close();return}
+    if(e.target.closest("[data-go]")){const L=[...P.querySelectorAll(".pchips input:checked")].map(i=>i.value);close();if(L.length)onAdd(L)}})}
 $("#fres-file").addEventListener("change",e=>{frAddFiles(e.target.files);e.target.value=""});
 {const c=$("#home-res");["dragenter","dragover"].forEach(t=>c.addEventListener(t,e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files")){e.preventDefault();c.classList.add("drag")}}));["dragleave","drop"].forEach(t=>c.addEventListener(t,()=>c.classList.remove("drag")));c.addEventListener("drop",e=>{if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();frAddFiles(e.dataTransfer.files)}});
   c.addEventListener("toggle",()=>lsSet("bb.fresOpen",c.open))}
@@ -4514,12 +4554,13 @@ function pullSources(){const me=S.prot;if(!me)return[];const isH=p=>/homogeni|ly
   return Object.values(Store.data.protocols).filter(p=>p.id!==me.id&&!p.isTemplate).map(p=>({p,names:expSmpNames(p)})).filter(o=>o.names.length)
     .map(o=>{const a=pj(o.p),b=pj(me);o.near=a&&a===b?((pf(o.p)||"")===(pf(me)||"")?2:1):0;o.h=isH(o.p)?1:0;return o})
     .sort((x,y)=>y.near-x.near||y.h-x.h||(y.p.updatedAt||0)-(x.p.updatedAt||0))}
-function renderPull(){const L=pullSources();const sel=$("#a-pull-exp");const keep=sel.value;
+function renderPull(){const L=pullSources();const sel=$("#a-pull-exp");const keep=sel.value;const FS=S.prot&&fsmpFor(pj(S.prot),pf(S.prot));
+  if(FS&&!L.length){sel.innerHTML=`<option value="__folder">📁 ${esc(fsmpLabel(FS))} · ${FS.names.length} samples</option>`;$("#a-pull-go").disabled=false;renderPullList();return}
   if(!L.length){sel.innerHTML=`<option value="">No experiments with samples yet</option>`;$("#a-pull-list").innerHTML=`<p class="note" style="margin:0">Sample names come from another experiment's <b>Stored</b> list or its protein assay (BCA/Lowry). Add them there first.</p>`;$("#a-pull-info").textContent="";$("#a-pull-go").disabled=true;return}
   const grp=[["Same folder",2],["Same project",1],["Other experiments",0]];
-  sel.innerHTML=grp.map(([t,k])=>{const G=L.filter(o=>o.near===k);return G.length?`<optgroup label="${t}">${G.map(o=>`<option value="${esc(o.p.id)}">${esc(o.p.name||"Untitled")} · ${o.names.length} sample${o.names.length>1?"s":""}</option>`).join("")}</optgroup>`:""}).join("");
+  sel.innerHTML=(FS?`<optgroup label="Folder list"><option value="__folder">📁 ${esc(fsmpLabel(FS))} · ${FS.names.length} sample${FS.names.length>1?"s":""}</option></optgroup>`:"")+grp.map(([t,k])=>{const G=L.filter(o=>o.near===k);return G.length?`<optgroup label="${t}">${G.map(o=>`<option value="${esc(o.p.id)}">${esc(o.p.name||"Untitled")} · ${o.names.length} sample${o.names.length>1?"s":""}</option>`).join("")}</optgroup>`:""}).join("");
   if(keep&&L.some(o=>o.p.id===keep))sel.value=keep;renderPullList()}
-function renderPullList(){const p=Store.data.protocols[$("#a-pull-exp").value];const names=p?expSmpNames(p):[];const have=new Set((S.assay.samples||[]).map(x=>(x.name||"").trim()).filter(Boolean));
+function renderPullList(){const sv=$("#a-pull-exp").value;const FS=sv==="__folder"&&S.prot?fsmpFor(pj(S.prot),pf(S.prot)):null;const p=Store.data.protocols[sv];const names=FS?FS.names.slice():p?expSmpNames(p):[];const have=new Set((S.assay.samples||[]).map(x=>(x.name||"").trim()).filter(Boolean));
   $("#a-pull-list").innerHTML=names.map(n=>`<label${have.has(n)?' class="have" title="Already in the table"':""}><input type="checkbox" value="${esc(n)}"${have.has(n)?"":" checked"}>${esc(n)}</label>`).join("");
   const k=names.filter(n=>have.has(n)).length;$("#a-pull-info").textContent=`${names.length} sample${names.length===1?"":"s"}`+(k?` · ${k} already in the table`:"");updPullGo()}
 function updPullGo(){const n=$$("#a-pull-list input:checked").length;const b=$("#a-pull-go");b.disabled=!n;b.textContent=n?`Add ${n} sample${n>1?"s":""}`:"Add samples"}
@@ -6193,6 +6234,10 @@ $("#sm-table").addEventListener("change",e=>{const tr=e.target.closest("tr[data-
   if(f==="on"){smSet(tr.dataset.k,"on",e.target.checked);tr.classList.toggle("off",!e.target.checked)}else if(f==="gel"){smSet(tr.dataset.k,"gel",e.target.value);renderSamples()}});
 $("#sm-table").addEventListener("input",e=>{const tr=e.target.closest("tr[data-k]"),f=e.target.dataset.f;if(!tr||!["name","conc","well"].includes(f))return;smSet(tr.dataset.k,f,e.target.value);if(f==="well"){clearTimeout(renderSamples.t);renderSamples.t=setTimeout(()=>{const a=document.activeElement;renderSamples()},900)}});
 $("#sm-table").addEventListener("click",e=>{const b=e.target.closest("[data-f=rm]");if(!b)return;const st=smState(),k=b.closest("tr").dataset.k;if(k[0]==="m")st.manual.splice(+k.slice(1),1);else st.picks[k]=Object.assign({},st.picks[k],{removed:true});queueSave("protocols");renderSamples()});
+$("#sm-fold").addEventListener("click",e=>{const F=curFolderSamples();if(!F)return;const have=new Set(smRows().map(r=>(r.name||"").trim()).filter(Boolean));
+  namePick(e.currentTarget,F.names,have,L=>{const st=smState();L.forEach(n=>st.manual.push({name:n,conc:"",on:true}));queueSave("protocols");renderSamples();setStatus(`${L.length} sample${L.length>1?"s":""} added; type in their concentrations or pick a protein measurement above`)},`From 📁 ${fsmpLabel(F)}`)});
+$("#st-fold").addEventListener("click",e=>{const F=curFolderSamples();if(!F)return;const have=new Set([...(S.prot.stored||[]).map(x=>(x.name||"").trim()),...$("#st-names").value.split("\n").map(x=>x.trim())].filter(Boolean));
+  namePick(e.currentTarget,F.names,have,L=>{const ta=$("#st-names");ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,"")+"\n":"")+L.join("\n");ta.dispatchEvent(new Event("input",{bubbles:true}));setStatus("Names added: set aliquots and place, then Add")},`From 📁 ${fsmpLabel(F)}`)});
 $("#sm-add").addEventListener("click",()=>{const st=smState(),n0=st.manual.length;for(let k=0,K=Math.max(1,Math.min(200,parseInt($("#sm-add-n").value)||1));k<K;k++)st.manual.push({name:"",conc:"",on:true});queueSave("protocols");renderSamples();const ins=$$("#sm-table input[data-f=name]");const e=ins[ins.length-(st.manual.length-n0)];e&&e.focus()});
 $("#sm-all").addEventListener("click",()=>{visRows().forEach(r=>smSet(r.k,"on",true));renderSamples()});
 $("#sm-none").addEventListener("click",()=>{visRows().forEach(r=>smSet(r.k,"on",false));renderSamples()});
