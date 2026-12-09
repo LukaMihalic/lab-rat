@@ -1116,7 +1116,10 @@ header.top .brand{min-width:0;overflow:hidden}
 header.top .brand{flex:1 1 auto;min-width:0}header.top .brand>*{min-width:0}header.top .brand div,header.top .brand span{overflow:hidden;text-overflow:ellipsis}
 @media (max-width:400px){header.top{gap:8px}header.top .hdr-r{gap:5px!important}header.top .hdr-r .themebtn{width:31px;height:31px}header.top .hdr-r .themebtn svg{width:16px;height:16px}}
 html.oncal #cal-btn{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.sthead{margin-top:10px;grid-column:1/-1}#home-list>.sthead:first-child{margin-top:0}.sthead span:first-child{display:inline-flex;align-items:center;gap:6px}
+.sthead{margin-top:10px;grid-column:1/-1}#home-list>.sthead:first-child{margin-top:0}
+#home-list>details.stfold{grid-column:1/-1}#home-list>details.stfold>summary{cursor:pointer;list-style:none;border:1px dashed var(--line);border-radius:10px;padding:9px 12px;margin:6px 0 0}#home-list>details.stfold>summary::-webkit-details-marker{display:none}
+#home-list>details.stfold>summary:hover{border-color:var(--muted)}.stchev{font-style:normal;display:inline-block;transition:transform .15s;margin-left:4px}details.stfold[open] .stchev{transform:rotate(180deg)}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;align-items:start;margin-top:10px}.sthead span:first-child{display:inline-flex;align-items:center;gap:6px}
 .sthead span:first-child::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
 .sthead.st-ok span:first-child::before{background:var(--ok,#1b7f3b)}.sthead.st-fail span:first-child::before{background:var(--bad)}
 .thumb.addt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1.5px dashed var(--line);background:transparent;color:var(--muted);font:600 12.5px var(--sans);cursor:pointer}
@@ -3637,7 +3640,7 @@ function renderHome(){
   try{renderFTodo(n,q)}catch(e){}try{renderFRes(n,q)}catch(e){console.error(e)}try{renderFSmp(n,q)}catch(e){console.error(e)}
   $("#home-list").classList.toggle("minilist",root);
   const byStatus=()=>{const G=[["active","In progress",L.filter(p=>!expDone(p))],["ok","Worked",L.filter(p=>expDone(p)&&!expFailed(p))],["fail","Didn't work",L.filter(expFailed)]].filter(g=>g[2].length);
-      return G.map(([k,t,ps])=>`<div class="ghead sthead st-${k}"><span>${t}</span><span>${ps.length}</span></div>`+ps.map(card).join("")).join("")};
+      return G.map(([k,t,ps])=>k==="fail"?`<details class="stfold"${lsGet("bb.failOpen",false)?" open":""}><summary class="ghead sthead st-${k}"><span>${t}</span><span>${ps.length} <i class="stchev">▾</i></span></summary><div class="stgrid">${ps.map(card).join("")}</div></details>`:`<div class="ghead sthead st-${k}"><span>${t}</span><span>${ps.length}</span></div>`+ps.map(card).join("")).join("")};
   $("#home-list").innerHTML=root&&L.length?`<div class="card minicard">${L.map(mini).join("")}</div>`:L.length?(so==="status"&&f==="all"?byStatus():L.map(card).join("")):(tiles&&!q?"":`<div class="card"><p class="note" style="margin:0">${q?"No experiments match your search.":every.length?(base.length?"No experiments match this filter.":"Nothing here yet."):"No experiments yet. Tap <b>+ New experiment</b> and pick a method."}</p></div>`);
   // actions
   let acts="";
@@ -3760,6 +3763,7 @@ function expFromTemplate(src,builtinKey){
   const p={id:uid(),name:`${builtinKey==="custom"?"New experiment":t.name}`,method:t.method,elisaType:t.elisaType,assayMethod:t.assayMethod||"lowry",tools:Object.assign({},t.tools),steps:src?freshSteps(src.steps):b.steps,notes:t.notes||"",done:[],status:"active",created:Date.now(),templateId:src?src.id:null,templateName:src?src.name:(builtinKey==="custom"?"":TEMPLATES[builtinKey].name)};if(src&&Array.isArray(src.sols))p.sols=src.sols.filter(e=>Store.data.solutions[e.id]).map(e=>({id:e.id,prepared:null,done:[]}));
   const n=hNav();if(n.p&&n.p!=="__none"){p.group=n.p;if(n.f)p.folder=n.f}if(builtinKey)p.cat=catOfTpl(builtinKey,TEMPLATES[builtinKey]||{});else if(src)p.cat=catOfExp(src);return p;
 }
+$("#home-list").addEventListener("toggle",e=>{if(e.target.matches&&e.target.matches("details.stfold"))lsSet("bb.failOpen",e.target.open)},true);
 $("#home-list").addEventListener("click",async e=>{const so=e.target.closest("[data-setout]");if(so){const p0=Store.data.protocols[so.dataset.sp];if(!p0)return;const c=clone(p0);setOutcome(c,so.dataset.setout);Store.save("protocols",c);closeMenus();renderHome();setStatus(so.dataset.setout==="ok"?"Marked as worked":so.dataset.setout==="fail"?"Marked as didn't work":"Back in progress");return}
   const cp=e.target.closest("[data-copy]");
   if(cp){const src=Store.data.protocols[cp.dataset.copy];if(!src)return;const c=copyProtocol(src);openProtocol(clone(c));$("#prot-params").open=true;$("#p-name").focus();$("#p-name").select();setStatus("Copy created with the same steps; rename it");return}
