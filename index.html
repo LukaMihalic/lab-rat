@@ -294,6 +294,12 @@ table.xl input{padding:7px 6px;border-radius:6px;font:14px var(--mono);font-vari
 table.xl input.nm{width:7.5rem;font-family:var(--sans)}
 table.xl input.cc{width:4.4rem}
 table.xl input.dl{width:3.4rem}
+table.xl select.sty{width:6.9rem;padding:7px 4px;border-radius:6px;font-size:13px}table.xl input.spr{width:4.4rem}
+#sod-card{display:flex;flex-direction:column;gap:10px}
+table.sodt{border-collapse:collapse;font-size:13px;min-width:100%}table.sodt th,table.sodt td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.sodt th:first-child,table.sodt td:first-child{text-align:left}table.sodt th{font-size:11.5px;color:var(--muted);font-weight:600}
+table.sodt td.x{color:var(--muted)}table.sodt tr.gh td{font-weight:700;background:var(--surface-2)}
+.sodk{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 table.xl.kin input:not(.nm){width:4.3rem;font-size:13px;padding:7px 4px}table.xl.kin td.o{padding:0 8px}table.xl.kin td.o.v{font-size:14px}
 table.xl td.o{font:600 13px var(--mono);text-align:right;padding:0 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.xl td.o.v{color:var(--accent)}
@@ -1458,8 +1464,10 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <p class="note" style="margin:0">Copy cells in Excel (name + absorbance columns), tap the first <b>Sample</b> cell and paste. Extra rows and replicate columns are added automatically; a header row is skipped.</p>
       <div class="row">
         <label class="f" style="flex-direction:row;align-items:center;gap:8px">Default dilution<input id="a-dil" type="text" inputmode="decimal" style="width:70px"></label>
-        <label class="f" id="a-raw-w" style="flex-direction:row;align-items:center;gap:8px" hidden>Result<select id="a-raw" style="width:auto"><option value="mean">Mean absorbance</option><option value="minus">Sample − blank</option><option value="ctrl">Control − sample (e.g. ABTS)</option><option value="kin">Kinetic: rate over time → % inhibition (SOD)</option></select></label>
+        <label class="f" id="a-raw-w" style="flex-direction:row;align-items:center;gap:8px" hidden>Result<select id="a-raw" style="width:auto"><option value="mean">Mean absorbance</option><option value="minus">Sample − blank</option><option value="ctrl">Control − sample (e.g. ABTS)</option><option value="kin">Kinetic: rate over time → % inhibition</option><option value="sod">SOD activity: δTHB / protein (total, Mn, Cu/Zn)</option></select></label>
         <label class="f" id="a-kint-w" style="flex-direction:row;align-items:center;gap:8px" hidden>Read every<input id="a-kint" type="text" inputmode="decimal" style="width:4.5em" value="60">s</label>
+        <span class="row" id="a-sod-w" style="gap:8px;align-items:center" hidden><label class="f" style="flex-direction:row;align-items:center;gap:6px">δTHB = A at<select id="a-sod-t2" style="width:auto"></select>− A at<select id="a-sod-t1" style="width:auto"></select></label>
+          <label class="f" style="flex-direction:row;align-items:center;gap:6px">Protein from<select id="a-sod-src" style="width:auto;max-width:16rem"></select></label><button class="btn sm" type="button" id="a-sod-fill" title="Fill each sample's protein (mg/mL) from the chosen protein assay, matching by sample name">Fill protein</button></span>
         <label class="f" id="a-unit2-wrap" style="flex-direction:row;align-items:center;gap:8px" hidden>Reading units<select id="a-unit2" style="width:auto"><option value="mg/mL">mg/mL (µg/µL)</option><option value="ug/mL">µg/mL (ng/µL)</option><option value="ng/mL">ng/mL</option><option value="pg/mL">pg/mL</option></select></label>
       </div>
       <div class="tablewrap"><table class="xl" id="a-samples"></table></div>
@@ -1485,6 +1493,13 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <p class="note" style="margin:0">Concentration is for the original sample, multiplied by the dilution. Change units under the curve. Leave a row's dilution empty to use the default.</p>
     </div>
 
+    <div class="card" id="sod-card" hidden>
+      <div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">SOD activity</h2><div class="row" style="gap:6px"><button class="btn sm" type="button" id="sod-copy" title="Copy both tables for Excel or GraphPad">Copy tables</button><button class="btn sm" type="button" id="sod-save" title="Save the group table and the plot to the folder's Results">📁 Save to results</button><button class="btn sm" type="button" id="sod-png">⬇ PNG</button></div></div>
+      <p class="note" style="margin:0" id="sod-note"></p>
+      <div class="rcbox" id="sod-box"></div>
+      <h3 style="margin:4px 0 0;font-size:14px">Per group · mean ± SE</h3><div class="tablewrap"><table class="sodt" id="sod-gt"></table></div>
+      <h3 style="margin:4px 0 0;font-size:14px">Per sample</h3><div class="tablewrap"><table class="sodt" id="sod-st"></table></div>
+    </div>
     <div class="card collapsible" data-ck="rchart" id="rc-card">
       <div class="row chead" style="justify-content:space-between"><h2>Results chart</h2></div>
       <div class="row" style="justify-content:space-between;gap:8px"><div class="seg" id="rc-by" style="grid-template-columns:1fr 1fr;width:auto;min-width:240px"><button data-v="group" aria-pressed="true">By group</button><button data-v="sample" aria-pressed="false">Each sample</button></div>
@@ -4189,7 +4204,7 @@ function newAssayBase(){
   const stds=prev&&prev.stds&&prev.stds.length?prev.stds.map(x=>({c:x.c,r:[]})):["0","50","100","200","300","400","500"].map(c=>({c,r:[]}));
   const m0=prev&&prev.method?prev.method:(mpDefault()||S.prot.assayMethod||"lowry");const tn=/^TBARS/i.test(S.prot.templateName||"")?"µM MDA":/^ABTS/i.test(S.prot.templateName||"")?"µM Trolox":"";
   if(!prev&&m0==="curve"&&tn){const r={id:uid(),protoId:S.prot.id,method:"curve",name:(/^TBARS/i.test(S.prot.templateName)?"TBARS":"ABTS")+" plate",date:today(),note:"",unit:"ug/mL",cunit:tn,model:"linear",blank:/^ABTS/i.test(S.prot.templateName||"")?"0":"1",dil:"1",reps:2,runit:"mg/mL",stds:(/^TBARS/i.test(S.prot.templateName)?["0","1","10","25","50","100"]:["0","0.25","0.5","1","1.5","2"].map(x=>String(+x*1000))).map(c=>({c,r:[]})),samples:Array.from({length:6},()=>({name:"",dil:"",r:[]}))};return r}
-  if(!prev&&m0==="raw"){return{id:uid(),protoId:S.prot.id,method:"raw",name:"Plate reading",date:today(),note:"",unit:"ug/mL",model:"linear",blank:"1",dil:"1",reps:/^SOD/i.test(S.prot.templateName||"")?6:2,kint:"60",runit:"mg/mL",rawMode:/^SOD/i.test(S.prot.templateName||"")?"kin":/^ABTS/i.test(S.prot.templateName||"")?"ctrl":"minus",stds:[],samples:[{name:/^SOD/i.test(S.prot.templateName||"")?"Control":"Blank",dil:"",r:[]}].concat(Array.from({length:6},()=>({name:"",dil:"",r:[]})))}}
+  if(!prev&&m0==="raw"){return{id:uid(),protoId:S.prot.id,method:"raw",name:"Plate reading",date:today(),note:"",unit:"ug/mL",model:"linear",blank:"1",dil:"1",reps:/^SOD/i.test(S.prot.templateName||"")?5:2,kint:"60",sod:{t1:60,t2:240,prot:{}},runit:"mg/mL",rawMode:/^SOD/i.test(S.prot.templateName||"")?"sod":/^ABTS/i.test(S.prot.templateName||"")?"ctrl":"minus",stds:[],samples:(/^SOD/i.test(S.prot.templateName||"")?[]:[{name:"Blank",dil:"",r:[]}]).concat(Array.from({length:6},()=>({name:"",dil:"",r:[]})))}}
   return{id:uid(),protoId:S.prot.id,method:m0,name:({lowry:"Lowry",bca:"BCA",bradford:"Bradford",direct:"Protein",elisa:"ELISA",curve:"Standard curve",raw:"Plate reading"})[m0]+(MP_M.has(m0)?"":" assay"),date:today(),note:"",unit:prev?prev.unit:((S.prot.assayMethod==="direct")?"mg/mL":"ug/mL"),model:prev?prev.model:"linear",blank:prev?prev.blank:"1",dil:prev&&prev.dil?prev.dil:"1",reps:prev&&prev.reps?prev.reps:3,runit:prev&&prev.runit?prev.runit:"mg/mL",stds,samples:Array.from({length:6},()=>({name:"",dil:"",r:[]}))};
 }
 function draftAssay(){const a=newAssay();a.draft=true;return a}
@@ -4200,7 +4215,7 @@ function shapeAssay(A){
   return A;
 }
 const RUNIT={"mg/mL":[1,"mg/mL"],"ug/mL":[1000,"µg/mL"],"ng/mL":[1e6,"ng/mL"],"pg/mL":[1e9,"pg/mL"]};
-function ru(){const A=S.assay;if(A&&A.method==="curve")return [1,A.cunit||"units"];if(A&&A.method==="raw")return [1,A.rawMode==="kin"?"% inhibition":(A.rawMode||"minus")==="mean"?"A":"ΔA"];return RUNIT[A.runit]||RUNIT["mg/mL"]}
+function ru(){const A=S.assay;if(A&&A.method==="curve")return [1,A.cunit||"units"];if(A&&A.method==="raw")return [1,A.rawMode==="sod"?"δTHB/protein":A.rawMode==="kin"?"% inhibition":(A.rawMode||"minus")==="mean"?"A":"ΔA"];return RUNIT[A.runit]||RUNIT["mg/mL"]}
 function fmtC(v){if(!Number.isFinite(v))return "—";const a=Math.abs(v);return v.toFixed(a>=100?0:a>=10?1:a>=1?2:3)}
 const repVals=r=>(r||[]).map(num).filter(Number.isFinite);
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN;
@@ -4262,7 +4277,28 @@ function fitCurve(pts,model){
 }
 function kinSlope(r,int){const P=(r||[]).map((x,j)=>[j*int/60,String(x??"").trim()===""?NaN:num(x)]).filter(q=>Number.isFinite(q[1]));if(P.length<2)return{n:P.length,k:NaN,r2:NaN};
   const n=P.length,mx=P.reduce((a,q)=>a+q[0],0)/n,my=P.reduce((a,q)=>a+q[1],0)/n;let sxy=0,sxx=0,syy=0;P.forEach(([x,y])=>{sxy+=(x-mx)*(y-my);sxx+=(x-mx)**2;syy+=(y-my)**2});const k=sxx?sxy/sxx:NaN;return{n,k,r2:syy?sxy*sxy/(sxx*syy):1}}
+const sodKey=n=>String(n||"").replace(/[\s_+\-]*[(\[]?\s*\bKCN\b\s*[)\]]?/ig," ").replace(/\s+/g," ").trim();
+const sodNorm=n=>sodKey(n).toLowerCase().replace(/\s+/g,"");
+const sodTy=s=>s.kcn==="1"?"mn":s.kcn==="0"?"tot":/\bKCN\b/i.test(s.name||"")?"mn":"tot";
+const SOD_M=[["T","Total SOD","#2F6FD8"],["Mn","Mn-SOD","#E0891E"],["CZ","Cu/Zn-SOD","#2E9C5A"]];
+function sodTimes(A){const int=num(A.kint)>0?num(A.kint):60;const so=A.sod||{};const t1=Number.isFinite(num(so.t1))?num(so.t1):60,t2=Number.isFinite(num(so.t2))?num(so.t2):240;const N=A.reps||2;
+  const cl=j=>Math.max(0,Math.min(N-1,j));return{int,t1,t2,j1:cl(Math.round(t1/int)),j2:cl(Math.round(t2/int))}}
+function sodCalc(A){const T=sodTimes(A);const P=(A.sod&&A.sod.prot)||{};const cv=x=>{const t=String(x??"").trim();return t===""?NaN:num(t)};
+  const wells=A.samples.map((s,i)=>{const nm=(s.name||"").trim();const has=(s.r||[]).some(v=>String(v??"").trim());if(!nm&&!has)return null;const key=sodKey(nm)||`Row ${i+1}`;const ty=sodTy(s);
+    const a1=cv((s.r||[])[T.j1]),a2=cv((s.r||[])[T.j2]);const d=Number.isFinite(a1)&&Number.isFinite(a2)?a2-a1:NaN;const pr=num(P[sodNorm(key)]);const art=Number.isFinite(d)&&d<0;const norm=!art&&Number.isFinite(d)&&pr>0?d/pr:NaN;
+    let flag=null,bad=false;if(has&&!Number.isFinite(d))flag=`No reading at ${T.j1*T.int} s or ${T.j2*T.int} s.`;else if(art){flag="δTHB < 0 (absorbance fell): artefact, left out of the means.";bad=true}else if(has&&!(pr>0))flag=`No protein concentration for "${key}".`;
+    return{i,name:nm,key,ty,d,norm,art,ex:!!s.ex,pr,flag,bad}});
+  const M=new Map();wells.forEach(w=>{if(!w||!w.name)return;if(!M.has(w.key))M.set(w.key,{key:w.key,group:rcGroupKey(w.key),pr:w.pr,tot:[],mn:[],dt:[],dm:[],nw:{tot:0,mn:0},ex:true});const o=M.get(w.key);if(!w.ex)o.ex=false;o.nw[w.ty]++;if(w.ex||w.art||!Number.isFinite(w.norm))return;(w.ty==="mn"?o.mn:o.tot).push(w.norm);(w.ty==="mn"?o.dm:o.dt).push(w.d)});
+  const smp=[...M.values()].map(o=>{const T_=mean(o.tot),Mn=mean(o.mn);return Object.assign(o,{T:T_,Mn,CZ:Number.isFinite(T_)&&Number.isFinite(Mn)?T_-Mn:NaN,dT:mean(o.dt),dM:mean(o.dm)})});
+  const st=v=>{const n=v.length,m=mean(v);const sd=n>1?Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/(n-1)):NaN;return{n,m,sd,se:n>1?sd/Math.sqrt(n):NaN,v}};
+  const order=[];smp.forEach(o=>{if(!order.includes(o.group))order.push(o.group)});
+  const groups=order.map(g=>{const L=smp.filter(o=>o.group===g&&!o.ex);const r={g,smp:L};SOD_M.forEach(([k])=>{r[k]=st(L.map(o=>o[k]).filter(Number.isFinite));r[k].keys=L.filter(o=>Number.isFinite(o[k])).map(o=>o.key)});return r});
+  return{T,wells,smp,groups}}
 function assayCalc(A){
+  if(A.method==="raw"&&A.rawMode==="sod"){const C=sodCalc(A);
+    const smp=A.samples.map((s,i)=>{const w=C.wells[i];const v=repVals(s.r);if(!w)return{name:s.name,v,m:NaN,cv:NaN,y:NaN,x:NaN,conc:NaN,dil:1,flag:null,bad:false,ref:false};
+      return{name:s.name,v,m:w.d,cv:NaN,y:w.d,x:w.d,conc:w.norm,dil:1,flag:w.flag,bad:w.bad,ref:false}});
+    return{stds:[],blank:0,pts:[],fit:null,smp,direct:true,raw:true,kin:true,sod:C,R0:NaN}}
   if(A.method==="raw"&&A.rawMode==="kin"){const int=num(A.kint)>0?num(A.kint):60;const ref=rawRef(A);const ctl=ref.filter(o=>/^(control|kontrola|ctrl)/i.test((o.s.name||"").trim()));const RR=(ctl.length?ctl:ref);
     const rv=RR.map(o=>kinSlope(o.s.r,int).k).filter(Number.isFinite);const R0=rv.length?mean(rv):NaN;
     const smp=A.samples.map((s,i)=>{const v=repVals(s.r);const K=kinSlope(s.r,int);const dd=String(s.dil||"").trim()?num(s.dil):num(A.dil);const dil=Number.isFinite(dd)&&dd>0?dd:1;const isRef=ref.some(o=>o.i===i);
@@ -4391,7 +4427,7 @@ $("#rc-png").addEventListener("click",async()=>{const d=rcData();if(!d||!d.items
 function renderAssay(){try{setTimeout(renderRChart,0)}catch(e){}
   const A=S.assay;if(!A)return;const R=assayCalc(A);const dir=A.method==="direct",raw=A.method==="raw",cur=A.method==="curve";
   $('[data-ck="curve"]').hidden=dir||raw;$('[data-ck="stds"]').hidden=dir||raw;if(S.plateCtx!=="qpcr"){$("#plate-card").hidden=dir;if(!dir)renderPlate()}$("#a-unit2-wrap").hidden=!dir;
-  $("#a-raw-w").hidden=!raw;$("#a-raw").value=A.rawMode||"minus";$("#a-kint-w").hidden=!(raw&&A.rawMode==="kin");if(document.activeElement!==$("#a-kint"))$("#a-kint").value=A.kint||"60";{const K=raw&&A.rawMode==="kin";$$("[data-repadd]").forEach(b=>b.textContent=K?"+ Time point":"+ Measurement");$$("[data-reprm]").forEach(b=>b.textContent=K?"− Time point":"− Measurement")}$("#a-cunit-w").hidden=!cur;$("#a-unit-w").hidden=cur;if(cur&&document.activeElement!==$("#a-cunit"))$("#a-cunit").value=A.cunit||"";$("#a-runit").closest("label").hidden=cur;
+  $("#a-raw-w").hidden=!raw;$("#a-raw").value=A.rawMode||"minus";$("#a-kint-w").hidden=!(raw&&(A.rawMode==="kin"||A.rawMode==="sod"));try{renderSodUI(A,R)}catch(e){console.error(e)}if(document.activeElement!==$("#a-kint"))$("#a-kint").value=A.kint||"60";{const K=raw&&(A.rawMode==="kin"||A.rawMode==="sod");$$("[data-repadd]").forEach(b=>b.textContent=K?"+ Time point":"+ Measurement");$$("[data-reprm]").forEach(b=>b.textContent=K?"− Time point":"− Measurement")}$("#a-cunit-w").hidden=!cur;$("#a-unit-w").hidden=cur;if(cur&&document.activeElement!==$("#a-cunit"))$("#a-cunit").value=A.cunit||"";$("#a-runit").closest("label").hidden=cur;
   const hasGel=hasGelTool();$(".sendbar #a-send").hidden=!hasGel;$("#a-gelnote").hidden=!hasGel;$("#a-exp").closest("label").hidden=true;
   const wbable=!hasGel&&S.prot&&S.prot.method!=="elisa"&&A.method!=="elisa"&&!isMp(A);$("#a-wb-w").hidden=!wbable;$("#a-wbgo").hidden=!wbable;$("#a-wbnote").hidden=!wbable;
   if(wbable)renderWbPick();
@@ -4408,7 +4444,7 @@ function renderAssay(){try{setTimeout(renderRChart,0)}catch(e){}
   R.smp.forEach((s,i)=>{const tr=$(`#ap-${i}`);if(!tr)return;
     tr.className=s.flag?(s.bad?"x":"w"):"";
     $(`#ap-${i}-m`).textContent=s.v.length?(R.kin?(Number.isFinite(s.m)?fmt(s.m,4):""):fmt(s.m,3)):"";
-    $(`#ap-${i}-c`).textContent=s.ref?((A.rawMode||"minus")==="mean"?fmt(s.m,3):"reference"):s.v.length?(Number.isFinite(s.conc)?(raw?fmt(s.conc,R.kin?1:3):fmtC(s.conc*ru()[0])):f?"out":""):"";
+    $(`#ap-${i}-c`).textContent=s.ref?((A.rawMode||"minus")==="mean"?fmt(s.m,3):"reference"):s.v.length?(Number.isFinite(s.conc)?(raw?fmt(s.conc,R.sod?4:R.kin?1:3):fmtC(s.conc*ru()[0])):f?"out":""):"";
     if(s.v.length&&s.flag)fl.push(`<span class="${s.bad?"x":"w"}"><b>${esc(s.name||"Row "+(i+1))}:</b> ${esc(s.flag)}</span>`);
     else if(s.v.length&&f&&!Number.isFinite(s.conc))fl.push(`<span class="x"><b>${esc(s.name||"Row "+(i+1))}:</b> outside the curve</span>`)});
   R.stds.forEach((s,i)=>{if(Number.isFinite(s.cv)&&s.cv>10)fl.push(`<span class="w"><b>Standard ${esc(A.stds[i].c)}:</b> replicates differ (CV ${fmt(s.cv,0)}%)</span>`)});
@@ -4423,7 +4459,7 @@ function gelOpts(v){const n=gelsOf(S.exp.id).length;const mx=Math.max(n+1,+v||0)
 function renderAExp(){const sel=$("#a-exp");const xs=expList();let h="";if(S.exp&&!Store.data.experiments[S.exp.id])h+=`<option value="${esc(S.exp.id)}">${esc(S.exp.name)}</option>`;
   h+=xs.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} (${gelsOf(x.id).length} gel${gelsOf(x.id).length===1?"":"s"})</option>`).join("");sel.innerHTML=h;sel.value=S.exp.id}
 function renderAssayRows(){
-  const A=shapeAssay(S.assay);const N=A.reps;const RL=A.method==="direct"?"Reading":"A";const KIN=A.method==="raw"&&A.rawMode==="kin",KI=num(A.kint)>0?num(A.kint):60;
+  const A=shapeAssay(S.assay);const N=A.reps;const RL=A.method==="direct"?"Reading":"A";const SODM=A.method==="raw"&&A.rawMode==="sod",KIN=A.method==="raw"&&(A.rawMode==="kin"||SODM),KI=num(A.kint)>0?num(A.kint):60;
   const rh=Array.from({length:N},(_,j)=>KIN?`<th title="Reading at ${+(j*KI).toFixed(1)} s">${+(j*KI).toFixed(1)} s</th>`:`<th>${RL}${N>1?" "+(j+1):""}</th>`).join("");
   $("#a-dil").value=A.dil;renderAExp();
   $("#a-stds").innerHTML=`<thead><tr><th>${unitLabel()}</th>${rh}<th style="text-align:right">Mean</th><th></th></tr></thead><tbody>`+
@@ -4431,9 +4467,10 @@ function renderAssayRows(){
       Array.from({length:N},(_,j)=>`<td><input id="as-${i}-${j}" data-t="s" data-r="${i}" data-col="${j+1}" type="text" inputmode="decimal" value="${esc(s.r[j]||"")}"></td>`).join("")+
       `<td class="o" id="as-${i}-m"></td><td><button class="rm" data-rm="${i}" aria-label="Remove standard">×</button></td></tr>`).join("")+`</tbody>`;
   $("#a-samples").classList.toggle("kin",KIN);
-  const outH=`<th style="text-align:right">${A.method==="direct"?"Mean":KIN?"ΔA/min":"Mean A"}</th><th style="text-align:right" id="a-rhead">mg/mL</th>`;
+  const outH=(SODM?`<th title="Total = without KCN, Mn = with KCN">Well</th><th title="Protein of this sample, mg/mL">Protein</th>`:"")+`<th style="text-align:right">${A.method==="direct"?"Mean":SODM?"δTHB":KIN?"ΔA/min":"Mean A"}</th><th style="text-align:right" id="a-rhead">mg/mL</th>`;
+  const SP=(A.sod&&A.sod.prot)||{};
   $("#a-samples").innerHTML=`<thead><tr><th>Sample</th>${KIN?outH+rh:rh+"<th>Dil.</th>"+outH}${hasGelTool()?"<th>Gel</th><th>Well</th>":""}<th></th></tr></thead><tbody>`+
-    A.samples.map((s,i)=>`<tr data-i="${i}" id="ap-${i}"><td><input class="nm" id="ap-${i}-n" data-t="p" data-r="${i}" data-col="0" type="text" value="${esc(s.name)}" placeholder="${i+1}"></td>`+(KIN?`<td class="o" id="ap-${i}-m"></td><td class="o v" id="ap-${i}-c"></td>`:"")+
+    A.samples.map((s,i)=>`<tr data-i="${i}" id="ap-${i}"><td><input class="nm" id="ap-${i}-n" data-t="p" data-r="${i}" data-col="0" type="text" value="${esc(s.name)}" placeholder="${i+1}"></td>`+(KIN?(SODM?`<td><select class="sty" data-f="kcn" data-r="${i}" aria-label="Well type"><option value="">${/\bKCN\b/i.test(s.name||"")?"Mn (auto)":"Total (auto)"}</option><option value="0"${s.kcn==="0"?" selected":""}>Total</option><option value="1"${s.kcn==="1"?" selected":""}>Mn (KCN)</option></select></td><td><input class="spr" data-sodp="${esc(sodNorm(s.name))}" type="text" inputmode="decimal" value="${esc(SP[sodNorm(s.name)]??"")}" placeholder="mg/mL" aria-label="Protein mg/mL"${(s.name||"").trim()?"":" disabled"}></td>`:"")+`<td class="o" id="ap-${i}-m"></td><td class="o v" id="ap-${i}-c"></td>`:"")+
       Array.from({length:N},(_,j)=>`<td><input id="ap-${i}-${j}" data-t="p" data-r="${i}" data-col="${j+1}" type="text" inputmode="decimal" value="${esc(s.r[j]||"")}"></td>`).join("")+
       (KIN?"":`<td><input class="dl" id="ap-${i}-d" data-t="p" data-r="${i}" data-col="${N+1}" type="text" inputmode="decimal" value="${esc(s.dil)}" placeholder="${esc(A.dil)}"></td><td class="o" id="ap-${i}-m"></td><td class="o v" id="ap-${i}-c"></td>`)+`${hasGelTool()?`<td><select class="gs" id="ap-${i}-g" data-f="gel" data-r="${i}">${gelOpts(s.gel)}</select></td><td><input class="wl" id="ap-${i}-w" data-f="well" data-r="${i}" type="text" inputmode="numeric" value="${esc(s.well||"")}" placeholder="–"></td>`:""}<td><button class="rm" data-rm="${i}" aria-label="Remove sample">×</button></td></tr>`).join("")+`</tbody>`;
 }
@@ -4498,7 +4535,54 @@ $("#a-pull-go").addEventListener("click",()=>{const names=$$("#a-pull-list input
 $("#a-smp-add").addEventListener("click",()=>{const n0=S.assay.samples.length;for(let k=0,K=Math.max(1,Math.min(200,parseInt($("#a-smp-add-n").value)||1));k<K;k++)S.assay.samples.push({name:"",dil:"",r:[]});queueSave("assays");renderAssayRows();renderAssay();const e=$(`#ap-${n0}-n`);e&&e.focus()});
 $$("[data-repadd]").forEach(b=>b.addEventListener("click",()=>{S.assay.reps++;renderAssayRows();renderAssay();queueSave("assays");setStatus(`${S.assay.reps} measurements per row (standards and samples)`)}));
 $$("[data-reprm]").forEach(b=>b.addEventListener("click",()=>{const A=S.assay,k=A.reps-1;if(A.reps<=1)return;const used=[...A.stds,...A.samples].some(o=>String((o.r||[])[k]??"").trim()!=="");if(used){setStatus(`Column A ${A.reps} has values; clear them first`,true);return}A.reps--;[...A.stds,...A.samples].forEach(o=>{if(o.r&&o.r.length>A.reps)o.r.length=A.reps});renderAssayRows();renderAssay();queueSave("assays")}));
-$("#a-raw").addEventListener("input",e=>{const A=S.assay;A.rawMode=e.target.value;if(e.target.value==="kin"){if(!A.kint)A.kint="60";if((A.reps||2)<3)A.reps=6}if(e.target.value!=="mean"&&!rawRef(A).length){A.samples.unshift({name:e.target.value==="ctrl"||e.target.value==="kin"?"Control":"Blank",dil:"",r:[]})}renderAssayRows();renderAssay();queueSave("assays")});
+$("#a-raw").addEventListener("input",e=>{const A=S.assay;A.rawMode=e.target.value;if(e.target.value==="kin"||e.target.value==="sod"){if(!A.kint)A.kint="60";if((A.reps||2)<3)A.reps=e.target.value==="sod"?5:6}if(e.target.value==="sod")A.sod=A.sod||{t1:60,t2:240,prot:{}};if(e.target.value!=="mean"&&e.target.value!=="sod"&&!rawRef(A).length){A.samples.unshift({name:e.target.value==="ctrl"||e.target.value==="kin"?"Control":"Blank",dil:"",r:[]})}renderAssayRows();renderAssay();queueSave("assays")});
+function sodSrcAssays(){return Object.values(Store.data.assays).filter(a=>{const p=Store.data.protocols[a.protoId];return p&&a.method!=="elisa"&&!MP_M.has(a.method)&&(!S.assay||a.id!==S.assay.id)&&(a.samples||[]).some(x=>(x.name||"").trim())}).sort((a,b)=>(smNear(b)-smNear(a))||(b.updatedAt||0)-(a.updatedAt||0))}
+function sodBoxSVG(C){const G=C.groups.filter(g=>SOD_M.some(([k])=>g[k].n));if(!G.length)return "";const W=Math.max(420,90+G.length*150),H=330,L=62,Rr=16,Tp=18,B=56;
+  const all=[];G.forEach(g=>SOD_M.forEach(([k])=>all.push(...g[k].v)));let lo=Math.min(0,...all),hi=Math.max(0,...all);if(hi===lo)hi=lo+1;const pad=(hi-lo)*.08;hi+=pad;if(lo<0)lo-=pad;
+  const nice=x=>{const e=Math.pow(10,Math.floor(Math.log10(x)));const f=x/e;return (f<1.5?1:f<3.5?2:f<7.5?5:10)*e};const stp=nice((hi-lo)/5);lo=Math.floor(lo/stp)*stp;hi=Math.ceil(hi/stp)*stp;
+  const Y=v=>Tp+(hi-v)/(hi-lo)*(H-Tp-B);const gw=(W-L-Rr)/G.length,bw=Math.min(30,gw/4.2);let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Inter,Arial,sans-serif"><rect width="${W}" height="${H}" fill="#fff"/>`;
+  for(let v=lo;v<=hi+stp/2;v+=stp){const y=Y(v);s+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="${Math.abs(v)<stp/1e6?"#9aa3a9":"#e6e9ec"}"/><text x="${L-6}" y="${y+4}" font-size="11" text-anchor="end" fill="#55606a">${+v.toPrecision(3)}</text>`}
+  s+=`<text transform="translate(14 ${(Tp+H-B)/2}) rotate(-90)" font-size="12" text-anchor="middle" fill="#33404a">δTHB / protein</text>`;
+  const q=(a,p)=>{const b=a.slice().sort((x,y)=>x-y);const i=(b.length-1)*p,f=Math.floor(i);return b[f]+(b[Math.min(f+1,b.length-1)]-b[f])*(i-f)};
+  G.forEach((g,gi)=>{const cx0=L+gw*gi+gw/2;s+=`<text x="${cx0}" y="${H-B+18}" font-size="12" text-anchor="middle" fill="#1f2a33" font-weight="600">${esc(g.g)}</text>`;
+    SOD_M.forEach(([k,lab,col],mi)=>{const st=g[k];if(!st.n)return;const cx=cx0+(mi-1)*bw*1.35;const v=st.v;
+      if(v.length>=3){const q1=q(v,.25),md=q(v,.5),q3=q(v,.75),mn=Math.min(...v),mx=Math.max(...v);
+        s+=`<line x1="${cx}" x2="${cx}" y1="${Y(mx)}" y2="${Y(q3)}" stroke="${col}"/><line x1="${cx}" x2="${cx}" y1="${Y(q1)}" y2="${Y(mn)}" stroke="${col}"/><line x1="${cx-bw/4}" x2="${cx+bw/4}" y1="${Y(mx)}" y2="${Y(mx)}" stroke="${col}"/><line x1="${cx-bw/4}" x2="${cx+bw/4}" y1="${Y(mn)}" y2="${Y(mn)}" stroke="${col}"/>`;
+        s+=`<rect x="${cx-bw/2}" y="${Y(q3)}" width="${bw}" height="${Math.max(1,Y(q1)-Y(q3))}" fill="${col}" fill-opacity=".18" stroke="${col}" stroke-width="1.4" rx="2"><title>${esc(g.g)} · ${lab}: median ${+md.toPrecision(4)}, IQR ${+q1.toPrecision(4)}–${+q3.toPrecision(4)}, n=${v.length}</title></rect><line x1="${cx-bw/2}" x2="${cx+bw/2}" y1="${Y(md)}" y2="${Y(md)}" stroke="${col}" stroke-width="2.4"/>`}
+      else{const md=q(v,.5);s+=`<line x1="${cx-bw/2}" x2="${cx+bw/2}" y1="${Y(md)}" y2="${Y(md)}" stroke="${col}" stroke-width="2.4"/>`}
+      v.forEach((x,j)=>{const jx=cx+((j%5)-2)*Math.min(4,bw/7);s+=`<circle class="rcpt" data-pt="${esc(st.keys[j])}" cx="${jx}" cy="${Y(x)}" r="3.2" fill="#fff" stroke="${col}" stroke-width="1.6"><title>${esc(st.keys[j])} · ${lab}: ${+x.toPrecision(4)} · click to leave this sample out</title></circle>`})})});
+  let lx=L;SOD_M.forEach(([k,lab,col])=>{s+=`<rect x="${lx}" y="${H-20}" width="11" height="11" rx="2" fill="${col}" fill-opacity=".25" stroke="${col}"/><text x="${lx+16}" y="${H-10}" font-size="12" fill="#33404a">${lab}</text>`;lx+=lab.length*7+40});
+  return s+"</svg>"}
+function renderSodUI(A,R){const on=A.method==="raw"&&A.rawMode==="sod";$("#a-sod-w").hidden=!on;$("#sod-card").hidden=!on;$("#rc-card").hidden=on;if(!on)return;const C=R.sod;A.sod=A.sod||{t1:60,t2:240,prot:{}};
+  const opts=Array.from({length:A.reps||2},(_,j)=>j*C.T.int);const so=t=>opts.map(x=>`<option value="${x}"${Math.abs(x-t)<1e-9?" selected":""}>${+x.toFixed(1)} s</option>`).join("");
+  if(document.activeElement!==$("#a-sod-t1"))$("#a-sod-t1").innerHTML=so(C.T.j1*C.T.int);if(document.activeElement!==$("#a-sod-t2"))$("#a-sod-t2").innerHTML=so(C.T.j2*C.T.int);
+  if(document.activeElement!==$("#a-sod-src")){const L=sodSrcAssays();$("#a-sod-src").innerHTML=L.length?L.map(a=>{const p=Store.data.protocols[a.protoId];return `<option value="${esc(a.id)}"${A.sod.psrc===a.id?" selected":""}>${esc((p&&p.name)||"Experiment")} · ${esc(a.name||"assay")}</option>`}).join(""):`<option value="">No protein assay yet: type it in</option>`;$("#a-sod-fill").disabled=!L.length}
+  const f4=v=>Number.isFinite(v)?(+v.toPrecision(4)).toString():"–";
+  const nW=C.wells.filter(w=>w&&w.name).length,nA=C.wells.filter(w=>w&&w.art).length,nP=C.smp.filter(o=>!(o.pr>0)).length;
+  $("#sod-note").innerHTML=`δTHB = A(${C.T.j2*C.T.int} s) − A(${C.T.j1*C.T.int} s), divided by the sample's protein (mg/mL). Replicate wells of the same type are averaged; Cu/Zn = Total − Mn. A smaller δTHB means more SOD.`+(nA?` <b style="color:var(--bad)">${nA} well${nA>1?"s":""} with δTHB &lt; 0 left out.</b>`:"")+(nP&&nW?` <b style="color:var(--warn)">${nP} sample${nP>1?"s":""} without protein.</b>`:"");
+  const svg=sodBoxSVG(C);$("#sod-box").innerHTML=svg||`<p class="note" style="margin:0">Enter the readings, mark the KCN wells and add protein to see the plot.</p>`;
+  const sw=k=>{const m=SOD_M.find(x=>x[0]===k);return `<span class="sodk" style="background:${m[2]}"></span>${m[1]}`};
+  $("#sod-gt").innerHTML=`<thead><tr><th>Group</th>${SOD_M.map(([k])=>`<th>${sw(k)}</th><th>n</th>`).join("")}</tr></thead><tbody>`+C.groups.map(g=>`<tr><td>${esc(g.g)}</td>${SOD_M.map(([k])=>`<td>${g[k].n?f4(g[k].m)+(Number.isFinite(g[k].se)?" ± "+f4(g[k].se):""):"–"}</td><td class="x">${g[k].n}</td>`).join("")}</tr>`).join("")+`</tbody>`;
+  $("#sod-st").innerHTML=`<thead><tr><th>Sample</th><th>Protein</th><th>δTHB total</th><th>δTHB Mn</th>${SOD_M.map(([k])=>`<th>${sw(k)}</th>`).join("")}<th>Wells</th></tr></thead><tbody>`+C.smp.map(o=>`<tr${o.ex?' style="opacity:.45" title="Left out"':""}><td>${esc(o.key)}</td><td>${o.pr>0?f4(o.pr):'<span style="color:var(--warn)">–</span>'}</td><td>${f4(o.dT)}</td><td>${f4(o.dM)}</td>${SOD_M.map(([k])=>`<td>${f4(o[k])}</td>`).join("")}<td class="x">${o.nw.tot} + ${o.nw.mn} KCN</td></tr>`).join("")+`</tbody>`}
+function sodTSV(){const C=assayCalc(S.assay).sod;const f=v=>Number.isFinite(v)?String(+v.toPrecision(6)):"";
+  return [["Sample","Group","Protein (mg/mL)","dTHB total","dTHB Mn","Total SOD","Mn-SOD","Cu/Zn-SOD"].join("\t"),...C.smp.filter(o=>!o.ex).map(o=>[o.key,o.group,f(o.pr),f(o.dT),f(o.dM),f(o.T),f(o.Mn),f(o.CZ)].join("\t")),"",
+    ["Group","Total mean","Total SE","Total n","Mn mean","Mn SE","Mn n","Cu/Zn mean","Cu/Zn SE","Cu/Zn n"].join("\t"),...C.groups.map(g=>[g.g,...SOD_M.flatMap(([k])=>[f(g[k].m),f(g[k].se),g[k].n])].join("\t"))].join("\n")}
+$("#a-sod-t1").addEventListener("change",e=>{S.assay.sod=S.assay.sod||{};S.assay.sod.t1=num(e.target.value);renderAssay();queueSave("assays")});
+$("#a-sod-t2").addEventListener("change",e=>{S.assay.sod=S.assay.sod||{};S.assay.sod.t2=num(e.target.value);renderAssay();queueSave("assays")});
+$("#a-sod-src").addEventListener("change",e=>{S.assay.sod=S.assay.sod||{};S.assay.sod.psrc=e.target.value;queueSave("assays")});
+$("#a-sod-fill").addEventListener("click",()=>{const A=S.assay;A.sod=A.sod||{prot:{}};A.sod.prot=A.sod.prot||{};const src=Store.data.assays[$("#a-sod-src").value];if(!src)return;A.sod.psrc=src.id;
+  const B=clone(src);shapeAssay(B);const R=assayCalc(B);const M=new Map();R.smp.forEach(x=>{if((x.name||"").trim()&&Number.isFinite(x.conc)&&!x.ref)M.set(sodNorm(x.name),x.conc)});
+  const keys=[...new Set(A.samples.map(x=>(x.name||"").trim()).filter(Boolean).map(sodNorm))];let k=0;keys.forEach(n=>{if(M.has(n)){A.sod.prot[n]=+M.get(n).toPrecision(5);k++}});
+  queueSave("assays");renderAssayRows();renderAssay();setStatus(k?`Protein filled for ${k} of ${keys.length} sample${keys.length>1?"s":""}`+(k<keys.length?" (others: names don't match, type them in)":""):"No matching sample names in that assay",!k)});
+$("#a-samples").addEventListener("input",e=>{const t=e.target;if(!t.matches("[data-sodp]"))return;const A=S.assay;A.sod=A.sod||{};A.sod.prot=A.sod.prot||{};const k=t.dataset.sodp;const v=t.value.trim();if(v)A.sod.prot[k]=v;else delete A.sod.prot[k];
+  $$(`#a-samples [data-sodp]`).forEach(x=>{if(x!==t&&x.dataset.sodp===k)x.value=v});renderAssay();queueSave("assays")});
+$("#a-samples").addEventListener("change",e=>{if(e.target.matches(".nm")&&S.assay&&S.assay.rawMode==="sod")renderAssayRows()});
+$("#sod-box").addEventListener("click",e=>{const pt=e.target.closest("[data-pt]");if(!pt||!S.assay)return;const k=pt.getAttribute("data-pt");const W=S.assay.samples.filter(x=>sodKey((x.name||"").trim())===k);if(!W.length)return;const ex=!W.every(x=>x.ex);W.forEach(x=>{if(ex)x.ex=true;else delete x.ex});queueSave("assays");renderAssay();setStatus(ex?`${k} left out`:`${k} back in`)});
+$("#sod-st").addEventListener("click",e=>{const tr=e.target.closest("tr");if(!tr||!tr.title)return;const k=tr.cells[0].textContent;S.assay.samples.filter(x=>sodKey((x.name||"").trim())===k).forEach(x=>delete x.ex);queueSave("assays");renderAssay()});
+$("#sod-copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(sodTSV());setStatus("Tables copied")}catch(e){setStatus("Couldn't copy",true)}});
+$("#sod-png").addEventListener("click",()=>{const svg=sodBoxSVG(assayCalc(S.assay).sod);if(svg)svgToPng(svg,`${(S.prot&&S.prot.name)||"SOD"} - SOD activity`)});
+$("#sod-save").addEventListener("click",()=>{const C=assayCalc(S.assay).sod;if(!C.groups.length){setStatus("Nothing to save yet",true);return}const rows=[];C.groups.forEach(g=>SOD_M.forEach(([k,lab])=>{if(g[k].n)rows.push({g:`${g.g} · ${lab}`,n:g[k].n,m:g[k].m,sd:g[k].sd,sem:g[k].se})}));
+  saveResultSnap({title:(S.assay.name&&S.assay.name!=="Plate reading"?S.assay.name:"SOD activity"),src:`SOD · δTHB ${C.T.j2*C.T.int}−${C.T.j1*C.T.int} s / protein`,by:"group",unit:"δTHB / protein (mg/mL)",err:"sem",rows,svg:sodBoxSVG(C)})});
 $("#a-kint").addEventListener("input",e=>{S.assay.kint=e.target.value.trim();renderAssayRows();renderAssay();queueSave("assays")});
 $("#a-cunit").addEventListener("input",e=>{S.assay.cunit=e.target.value;renderAssayRows();renderAssay();queueSave("assays")});
 $("#a-method").addEventListener("input",e=>{S.assay.method=e.target.value;if(e.target.value==="curve"&&!S.assay.cunit)S.assay.cunit="µM";if(e.target.value==="direct"&&!S.assay.runit)S.assay.runit=S.assay.unit;renderAssayRows();renderAssay();queueSave("assays")});
