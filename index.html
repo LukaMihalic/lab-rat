@@ -311,6 +311,10 @@ table.xl .ccp{border:1px solid var(--line);background:var(--surface);color:var(-
 @media (max-width:640px){.cmsub{position:static;box-shadow:none;border:0;padding:0 0 0 12px;min-width:0}.cmenu{min-width:min(320px,calc(100vw - 30px))}.cmi>button{white-space:normal}}
 table.xl th.tth{white-space:nowrap}table.xl th.tth input{width:3.4rem;padding:3px 4px;font:600 11px var(--mono);margin-right:2px;text-align:right}table.xl select.kall{font-size:11px;padding:3px 2px;font-weight:600}
 table.xl select.sty{width:6.9rem;padding:7px 4px;border-radius:6px;font-size:13px}table.xl input.spr{width:4.4rem}
+#rc-plates,#sod-plates{display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:6px;align-items:center!important;justify-content:flex-start!important;font-size:13px;background:none!important;border:0!important;padding:0!important;text-align:left}#rc-plates[hidden],#sod-plates[hidden]{display:none!important}.plrow>b{font-size:12px;color:var(--muted);font-weight:600;margin-right:2px}
+.plrow label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:4px 10px 4px 8px;cursor:pointer;background:var(--surface)}
+.plrow label:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}.plrow input{margin:0;width:15px!important;height:15px;accent-color:var(--accent)}.plrow label.cur{cursor:default}
+.rcsmh{flex-basis:100%;font:600 11.5px var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:4px}
 #sod-card{display:flex;flex-direction:column;gap:10px}
 table.sodt{border-collapse:collapse;font-size:13px;min-width:100%}table.sodt th,table.sodt td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.sodt th:first-child,table.sodt td:first-child{text-align:left}table.sodt th{font-size:11.5px;color:var(--muted);font-weight:600}
@@ -1519,13 +1523,15 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
 
     <div class="card" id="sod-card" hidden>
       <div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">SOD activity</h2><div class="row" style="gap:6px"><button class="btn sm" type="button" id="sod-copy" title="Copy both tables for Excel or GraphPad">Copy tables</button><button class="btn sm" type="button" id="sod-save" title="Save the group table and the plot to the folder's Results">📁 Save to results</button><button class="btn sm" type="button" id="sod-png">⬇ PNG</button></div></div>
+      <div class="plrow" id="sod-plates" hidden></div>
       <p class="note" style="margin:0" id="sod-note"></p>
       <div class="rcbox" id="sod-box"></div>
       <h3 style="margin:4px 0 0;font-size:14px">Per group · mean ± SE</h3><div class="tablewrap"><table class="sodt" id="sod-gt"></table></div>
       <h3 style="margin:4px 0 0;font-size:14px">Per sample</h3><div class="tablewrap"><table class="sodt" id="sod-st"></table></div>
     </div>
     <div class="card collapsible" data-ck="rchart" id="rc-card">
-      <div class="row chead" style="justify-content:space-between"><h2>Results chart</h2></div>
+      <div class="row chead" style="justify-content:space-between"><h2>Results</h2></div>
+      <div class="plrow" id="rc-plates" hidden></div>
       <div class="row" style="justify-content:space-between;gap:8px"><div class="seg" id="rc-by" style="grid-template-columns:1fr 1fr;width:auto;min-width:240px"><button data-v="group" aria-pressed="true">By group</button><button data-v="sample" aria-pressed="false">Each sample</button></div>
         <div class="row" style="gap:6px"><select id="rc-type" style="width:auto" aria-label="Chart type"><option value="bar">Bars</option><option value="dot">Dots + mean</option><option value="line">Line (means joined)</option></select><select id="rc-err" style="width:auto"><option value="sd">Error bars: SD</option><option value="sem">Error bars: SEM</option><option value="none">No error bars</option></select><button class="btn sm" id="rc-save" title="Save this table and chart to the folder's Results">📁 Save to results</button><button class="btn sm" id="rc-png">⬇ PNG</button></div></div>
       <details class="rced" id="rc-ed"><summary>✎ Edit chart: title, axis, colours, order, samples</summary>
@@ -4254,7 +4260,7 @@ function isMp(A){return !!(A&&MP_M.has(A.method))}
 function mpDefault(){const p=S.prot||{};if(p.method==="protein"||p.method==="wb"||p.method==="elisa")return null;return /^TBARS/i.test(p.templateName||"")?"curve":"raw"}
 function rawRef(A){return (A.samples||[]).map((s,i)=>({s,i})).filter(o=>/^(blank|control|kontrola|slijep|ctrl)/i.test((o.s.name||"").trim()))}
 function newAssay(){
-  const a=newAssayBase();const m=a.method;
+  const a=newAssayBase();a.created=Date.now();const m=a.method;
   if(m==="elisa"&&!assaysOf(S.prot.id).length){a.stds=["0","15.6","31.25","62.5","125","250","500","1000"].map(c=>({c,r:[]}));a.unit="pg/mL";a.runit="pg/mL";a.model="4pl";a.reps=2;a.samples.forEach(x=>x.r=[])}
   return a;
 }
@@ -4347,8 +4353,10 @@ function sodCalc(A){const T=sodTimes(A);const P=(A.sod&&A.sod.prot)||{};const cv
   const wells=A.samples.map((s,i)=>{const nm=(s.name||"").trim();const has=(s.r||[]).some(v=>String(v??"").trim());if(!nm&&!has)return null;const key=sodKey(nm)||`Row ${i+1}`;const ty=sodTy(s);
     const a1=cv((s.r||[])[T.j1]),a2=cv((s.r||[])[T.j2]);const d=Number.isFinite(a1)&&Number.isFinite(a2)?a2-a1:NaN;const pr=num(P[sodNorm(key)]);const art=Number.isFinite(d)&&d<0;const norm=!art&&Number.isFinite(d)&&pr>0?d/pr:NaN;
     let flag=null,bad=false;if(has&&!Number.isFinite(d))flag=`No reading at ${T.s1} s or ${T.s2} s.`;else if(art){flag="δTHB < 0 (absorbance fell): artefact, left out of the means.";bad=true}else if(has&&!(pr>0))flag=`No protein concentration for "${key}".`;
-    return{i,name:nm,key,ty,d,norm,art,ex:!!s.ex,pr,flag,bad}});
-  const M=new Map();wells.forEach(w=>{if(!w||!w.name)return;if(!M.has(w.key))M.set(w.key,{key:w.key,group:rcGroupKey(w.key),pr:w.pr,tot:[],mn:[],dt:[],dm:[],nw:{tot:0,mn:0},ex:true});const o=M.get(w.key);if(!w.ex)o.ex=false;o.nw[w.ty]++;if(w.ex||w.art||!Number.isFinite(w.norm))return;(w.ty==="mn"?o.mn:o.tot).push(w.norm);(w.ty==="mn"?o.dm:o.dt).push(w.d)});
+    return{i,name:nm,key,ty,d,norm,art,ex:!!s.ex,pr,flag,bad,aid:A.id}});
+  if(arguments[1])return{T,wells};
+  const allW=wells.concat(...(A===S.assay?usedPlates(A).filter(B=>B!==A).map(B=>sodCalc(plShaped(B),true).wells):[]));
+  const M=new Map();allW.forEach(w=>{if(!w||!w.name)return;if(!M.has(w.key))M.set(w.key,{key:w.key,group:rcGroupKey(w.key),pr:w.pr,tot:[],mn:[],dt:[],dm:[],nw:{tot:0,mn:0},ex:true});const o=M.get(w.key);if(!w.ex)o.ex=false;o.nw[w.ty]++;if(w.ex||w.art||!Number.isFinite(w.norm))return;(w.ty==="mn"?o.mn:o.tot).push(w.norm);(w.ty==="mn"?o.dm:o.dt).push(w.d)});
   const smp=[...M.values()].map(o=>{const T_=mean(o.tot),Mn=mean(o.mn);return Object.assign(o,{T:T_,Mn,CZ:Number.isFinite(T_)&&Number.isFinite(Mn)?T_-Mn:NaN,dT:mean(o.dt),dM:mean(o.dm)})});
   const st=v=>{const n=v.length,m=mean(v);const sd=n>1?Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/(n-1)):NaN;return{n,m,sd,se:n>1?sd/Math.sqrt(n):NaN,v}};
   const order=[];smp.forEach(o=>{if(!order.includes(o.group))order.push(o.group)});
@@ -4429,9 +4437,18 @@ function renderChart(R){
     <text class="lbl" x="${L+pw/2}" y="${H-4}" text-anchor="middle">${S.assay.method==="curve"?"Standard":"Protein"} (${esc(unitLabel())})</text><text class="lbl" transform="translate(11 ${T+ph/2}) rotate(-90)" text-anchor="middle">Absorbance${R.blank?" − blank":""}</text></svg>`;
 }
 function rcGroupKey(n){n=String(n||"").trim();const g=n.replace(/^\s*\d+\s*[.)\-:]?\s*/,"").replace(/[\s_-]+\d+$/,"").trim();return g||n}
-function rcData(){const A=S.assay;if(!A)return null;const R=assayCalc(A);const raw=A.method==="raw";const f=raw?1:ru()[0];
-  const rows=R.smp.map((s,i)=>({s,i})).filter(o=>!o.s.ref&&(o.s.name||"").trim()&&Number.isFinite(o.s.conc)).map(o=>({name:o.s.name.trim(),v:o.s.conc*f,id:String(o.i),ex:!!(A.samples[o.i]&&A.samples[o.i].ex)}));
-  const P=A.plate&&A.plate.w?A.plate.w:{};const colOf={};Object.values(P).forEach(w=>{if(w&&w.label&&w.color)colOf[w.label.trim()]=w.color});
+function samePlates(A){if(!A||!S.prot||A.protoId!==S.prot.id)return A?[A]:[];const key=B=>[B.method,B.method==="raw"?(B.rawMode||"minus"):"",B.method==="curve"?(B.cunit||""):"",MP_M.has(B.method)?"":(B.runit||"mg/mL")].join("|");const k=key(A);
+  return assaysOf(S.prot.id).filter(B=>B.id===A.id||key(B)===k).map(B=>B.id===A.id?A:B).sort((a,b)=>(a.created||a.updatedAt||0)-(b.created||b.updatedAt||0))}
+function usedPlates(A){return samePlates(A).filter(B=>B===A||!(A.plSkip&&A.plSkip[B.id]))}
+const plShaped=B=>B===S.assay?B:shapeAssay(clone(B));
+function plLabel(B,L){const same=L.filter(x=>(x.name||"")===(B.name||"")).length>1;return same?`Plate ${L.indexOf(B)+1}`:(B.name||"Plate")}
+function renderPlRow(el){const A=S.assay;const L=samePlates(A);el.hidden=L.length<2;if(L.length<2)return;
+  el.innerHTML=`<b>Plates in the results:</b>`+L.map(B=>`<label${B===A?' class="cur" title="The plate you are on"':""}><input type="checkbox" data-pl="${esc(B.id)}"${B===A||!(A.plSkip&&A.plSkip[B.id])?" checked":""}${B===A?" disabled":""}>${esc(plLabel(B,L))}${B===A?" · this":""}</label>`).join("")}
+function plToggleEx(id){const [aid,ix]=String(id).split(":");const i=+ix;if(aid===S.assay.id){const s=S.assay.samples[i];if(!s)return null;if(s.ex)delete s.ex;else s.ex=true;queueSave("assays");return s}
+  const B=clone(Store.data.assays[aid]);if(!B||!B.samples[i])return null;const s=B.samples[i];if(s.ex)delete s.ex;else s.ex=true;Store.save("assays",B);return s}
+function rcData(){const A=S.assay;if(!A)return null;const raw=A.method==="raw";const f=raw?1:ru()[0];const PL=usedPlates(A);
+  const rows=[];const colOf={};PL.forEach(B0=>{const B=plShaped(B0);const R=assayCalc(B);R.smp.forEach((s,i)=>{if(s.ref||!(s.name||"").trim()||!Number.isFinite(s.conc))return;rows.push({name:s.name.trim(),v:s.conc*f,id:`${B0.id}:${i}`,ex:!!(B.samples[i]&&B.samples[i].ex)})});
+    Object.values((B.plate&&B.plate.w)||{}).forEach(w=>{if(w&&w.label&&w.color&&!colOf[w.label.trim()])colOf[w.label.trim()]=w.color})});
   const by=A.chartBy||"group";let items;
   if(by==="group"){const m=new Map();rows.forEach(r=>{const k=rcGroupKey(r.name);if(!m.has(k))m.set(k,{label:k,vals:[],names:[],ids:[],exPts:[],color:colOf[r.name]});const g=m.get(k);if(r.ex)g.exPts.push({v:r.v,name:r.name,id:r.id});else{g.vals.push(r.v);g.names.push(r.name);g.ids.push(r.id)}});items=[...m.values()]}
   else items=rows.map(r=>r.ex?{label:r.name,vals:[],names:[],ids:[],exPts:[{v:r.v,name:r.name,id:r.id}],color:colOf[r.name]}:{label:r.name,vals:[r.v],names:[r.name],ids:[r.id],exPts:[],color:colOf[r.name]});
@@ -4463,17 +4480,18 @@ function renderRChart(){const c=$("#rc-card");if(!c||!S.assay)return;const d=rcD
   $("#rc-type").value=d.type;["title","ylab","ymin","ymax"].forEach(k=>{const i=$("#rc-"+k);if(document.activeElement!==i)i.value=ch[k]||""});
   if(!$("#rc-items").contains(document.activeElement)){$("#rc-items-h").textContent=d.by==="group"?"Groups":"Samples";
     $("#rc-items").innerHTML=d.allItems.map((x,i)=>`<div class="rcit" data-k="${esc(x.key)}"><input type="checkbox" data-rk="show"${x.hide?"":" checked"} title="Show in chart"><input type="color" data-rk="color" value="${x.color||RC_PAL[i%RC_PAL.length]}"><input type="text" data-rk="label" value="${esc(x.label)}"><span class="n">n=${x.vals.length}</span><button class="btn sm ghost" data-rmv="-1" ${i?"":"disabled"} aria-label="Move up">↑</button><button class="btn sm ghost" data-rmv="1" ${i<d.allItems.length-1?"":"disabled"} aria-label="Move down">↓</button></div>`).join("")||`<span class="note">Nothing yet.</span>`}
-  {const R=assayCalc(A);$("#rc-smps").innerHTML=R.smp.map((x,i)=>({x,i})).filter(o=>!o.x.ref&&(o.x.name||"").trim()&&o.x.v.length).map(o=>{const ex=!!(A.samples[o.i]&&A.samples[o.i].ex);return `<label class="${ex?"off":""}"><input type="checkbox" data-si="${o.i}"${ex?"":" checked"}>${esc(o.x.name)}</label>`}).join("")||`<span class="note">No samples yet.</span>`}const err=S.assay.chartErr||"sd";$$("#rc-by button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===d.by)));$("#rc-err").value=err;$("#rc-hint").hidden=d.by!=="group";
+  {const PL=usedPlates(A),AL=samePlates(A);$("#rc-smps").innerHTML=PL.map(B0=>{const B=plShaped(B0);const R=assayCalc(B);const h=R.smp.map((x,i)=>({x,i})).filter(o=>!o.x.ref&&(o.x.name||"").trim()&&o.x.v.length).map(o=>{const ex=!!(B.samples[o.i]&&B.samples[o.i].ex);return `<label class="${ex?"off":""}"><input type="checkbox" data-si="${esc(B0.id)}:${o.i}"${ex?"":" checked"}>${esc(o.x.name)}</label>`}).join("");return h?(PL.length>1?`<span class="rcsmh">${esc(plLabel(B0,AL))}</span>`:"")+h:""}).join("")||`<span class="note">No samples yet.</span>`}renderPlRow($("#rc-plates"));const err=S.assay.chartErr||"sd";$$("#rc-by button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===d.by)));$("#rc-err").value=err;$("#rc-hint").hidden=d.by!=="group";
   if(!d.items.length){$("#rc-box").innerHTML=`<p class="note" style="margin:0">Enter sample names and readings above and the chart appears here.</p>`;$("#rc-tab").innerHTML="";$("#rc-png").disabled=true;return}
   $("#rc-png").disabled=false;$("#rc-box").innerHTML=rcSVG(d,err);const f=v=>Number.isFinite(v)?+v.toPrecision(4):"";
   $("#rc-tab").innerHTML=`<thead><tr><th>${d.by==="group"?"Group":"Sample"}</th><th style="text-align:right">n</th><th style="text-align:right">Mean</th><th style="text-align:right">SD</th><th style="text-align:right">SEM</th></tr></thead><tbody>${d.items.map(x=>`<tr><td style="font-family:var(--sans)">${esc(x.label)}</td><td class="o">${x.n}</td><td class="o v">${f(x.mean)}</td><td class="o">${f(x.sd)}</td><td class="o">${f(x.sem)}</td></tr>`).join("")}</tbody>`}
-$("#rc-box").addEventListener("click",e=>{const pt=e.target.closest("[data-pt]");if(!pt||!S.assay)return;const i=+pt.getAttribute("data-pt");const s=S.assay.samples[i];if(!s)return;if(s.ex)delete s.ex;else s.ex=true;queueSave("assays");renderRChart();setStatus(s.ex?`${s.name} left out`:`${s.name} back in`)});
+$("#rc-box").addEventListener("click",e=>{const pt=e.target.closest("[data-pt]");if(!pt||!S.assay)return;const s=plToggleEx(pt.getAttribute("data-pt"));if(!s)return;renderRChart();try{renderAssay()}catch(er){}setStatus(s.ex?`${s.name} left out`:`${s.name} back in`)});
 $("#rc-by").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!S.assay)return;S.assay.chartBy=b.dataset.v;queueSave("assays");renderRChart()});
 const rcSet=(k,v)=>{const A=S.assay;if(!A)return;A.chart=A.chart||{};if(v===""||v==null)delete A.chart[k];else A.chart[k]=v;queueSave("assays");renderRChart()};
 $("#rc-type").addEventListener("input",e=>rcSet("type",e.target.value));
 ["title","ylab","ymin","ymax"].forEach(k=>$("#rc-"+k).addEventListener("input",e=>rcSet(k,e.target.value.trim())));
 $("#rc-reset").addEventListener("click",()=>{if(!S.assay)return;delete S.assay.chart;queueSave("assays");renderRChart();setStatus("Chart settings reset")});
-$("#rc-smps").addEventListener("change",e=>{const i=+e.target.dataset.si;const A=S.assay;if(!A||!A.samples[i])return;if(e.target.checked)delete A.samples[i].ex;else A.samples[i].ex=true;queueSave("assays");renderRChart();try{renderAssay()}catch(er){}});
+["#rc-plates","#sod-plates"].forEach(sel=>$(sel).addEventListener("change",e=>{const id=e.target.dataset.pl;if(!id||!S.assay)return;const A=S.assay;A.plSkip=A.plSkip||{};if(e.target.checked)delete A.plSkip[id];else A.plSkip[id]=true;queueSave("assays");renderAssay();try{renderRChart()}catch(er){}}));
+$("#rc-smps").addEventListener("change",e=>{if(!S.assay||!e.target.dataset.si)return;plToggleEx(e.target.dataset.si);renderRChart();try{renderAssay()}catch(er){}});
 const rcItem=(k,fn)=>{const A=S.assay;A.chart=A.chart||{};A.chart.items=A.chart.items||{};A.chart.items[k]=A.chart.items[k]||{};fn(A.chart.items[k]);queueSave("assays")};
 $("#rc-items").addEventListener("input",e=>{const r=e.target.closest(".rcit");if(!r)return;const k=r.dataset.k,f=e.target.dataset.rk;if(f==="color")rcItem(k,c=>c.color=e.target.value);else if(f==="label")rcItem(k,c=>{const v=e.target.value.trim();if(v&&v!==k)c.label=v;else delete c.label});else return;const d=rcData();$("#rc-box").innerHTML=rcSVG(d,S.assay.chartErr||"sd")});
 $("#rc-items").addEventListener("change",e=>{const r=e.target.closest(".rcit");if(!r)return;if(e.target.dataset.rk==="show"){rcItem(r.dataset.k,c=>c.hide=!e.target.checked);renderRChart()}else if(e.target.dataset.rk==="label")renderRChart()});
@@ -4649,7 +4667,7 @@ function sodBoxSVG(C){const G=C.groups.filter(g=>SOD_M.some(([k])=>g[k].n));if(!
       v.forEach((x,j)=>{const jx=cx+((j%5)-2)*Math.min(4,bw/7);s+=`<circle class="rcpt" data-pt="${esc(st.keys[j])}" cx="${jx}" cy="${Y(x)}" r="3.2" fill="#fff" stroke="${col}" stroke-width="1.6"><title>${esc(st.keys[j])} · ${lab}: ${+x.toPrecision(4)} · click to leave this sample out</title></circle>`})})});
   let lx=L;SOD_M.forEach(([k,lab,col])=>{s+=`<rect x="${lx}" y="${H-20}" width="11" height="11" rx="2" fill="${col}" fill-opacity=".25" stroke="${col}"/><text x="${lx+16}" y="${H-10}" font-size="12" fill="#33404a">${lab}</text>`;lx+=lab.length*7+40});
   return s+"</svg>"}
-function renderSodUI(A,R){const on=A.method==="raw"&&A.rawMode==="sod";$("#a-sod-w").hidden=!on;$("#sod-card").hidden=!on;$("#rc-card").hidden=on;if(!on)return;const C=R.sod;A.sod=A.sod||{t1:60,t2:240,prot:{}};
+function renderSodUI(A,R){const on=A.method==="raw"&&A.rawMode==="sod";$("#a-sod-w").hidden=!on;$("#sod-card").hidden=!on;$("#rc-card").hidden=on;if(!on)return;renderPlRow($("#sod-plates"));const C=R.sod;A.sod=A.sod||{t1:60,t2:240,prot:{}};
   const so=jj=>C.T.T.map((x,j)=>`<option value="${x}"${j===jj?" selected":""}>${+x.toFixed(2)} s</option>`).join("");
   if(document.activeElement!==$("#a-sod-t1"))$("#a-sod-t1").innerHTML=so(C.T.j1);if(document.activeElement!==$("#a-sod-t2"))$("#a-sod-t2").innerHTML=so(C.T.j2);
   if(document.activeElement!==$("#a-sod-src")){const L=sodSrcAssays();$("#a-sod-src").innerHTML=L.length?L.map(a=>{const p=Store.data.protocols[a.protoId];return `<option value="${esc(a.id)}"${A.sod.psrc===a.id?" selected":""}>${esc((p&&p.name)||"Experiment")} · ${esc(a.name||"assay")}</option>`}).join(""):`<option value="">No protein assay yet: type it in</option>`;$("#a-sod-fill").disabled=!L.length}
@@ -4682,7 +4700,8 @@ $("#a-samples").addEventListener("paste",e=>{const t=e.target;if(!t.matches||!t.
     if(vals.length===keys.length&&vals.length!==rows.length)keys.forEach((k,i)=>{P[k]=vals[i];n++});
     else{let i=0;A.samples.slice(r0).forEach(x=>{if(i>=vals.length||!(x.name||"").trim())return;P[sodNorm(x.name)]=vals[i++];n++})}}
   queueSave("assays");renderAssayRows();renderAssay();setStatus(`Protein pasted (${n} value${n===1?"":"s"})`)});
-$("#sod-box").addEventListener("click",e=>{const pt=e.target.closest("[data-pt]");if(!pt||!S.assay)return;const k=pt.getAttribute("data-pt");const W=S.assay.samples.filter(x=>sodKey((x.name||"").trim())===k);if(!W.length)return;const ex=!W.every(x=>x.ex);W.forEach(x=>{if(ex)x.ex=true;else delete x.ex});queueSave("assays");renderAssay();setStatus(ex?`${k} left out`:`${k} back in`)});
+$("#sod-box").addEventListener("click",e=>{const pt=e.target.closest("[data-pt]");if(!pt||!S.assay)return;const k=pt.getAttribute("data-pt");const PL=usedPlates(S.assay).map(B=>B===S.assay?B:clone(B));const all=PL.flatMap(B=>B.samples.filter(x=>sodKey((x.name||"").trim())===k));if(!all.length)return;const ex=!all.every(x=>x.ex);
+  PL.forEach(B=>{let ch=false;B.samples.forEach(x=>{if(sodKey((x.name||"").trim())!==k)return;ch=true;if(ex)x.ex=true;else delete x.ex});if(ch&&B!==S.assay)Store.save("assays",B)});queueSave("assays");renderAssay();setStatus(ex?`${k} left out`:`${k} back in`)});
 $("#sod-st").addEventListener("click",e=>{const tr=e.target.closest("tr");if(!tr||!tr.title)return;const k=tr.cells[0].textContent;S.assay.samples.filter(x=>sodKey((x.name||"").trim())===k).forEach(x=>delete x.ex);queueSave("assays");renderAssay()});
 $("#sod-copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(sodTSV());setStatus("Tables copied")}catch(e){setStatus("Couldn't copy",true)}});
 $("#sod-png").addEventListener("click",()=>{const svg=sodBoxSVG(assayCalc(S.assay).sod);if(svg)svgToPng(svg,`${(S.prot&&S.prot.name)||"SOD"} - SOD activity`)});
