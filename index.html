@@ -294,6 +294,7 @@ table.xl input{padding:7px 6px;border-radius:6px;font:14px var(--mono);font-vari
 table.xl input.nm{width:7.5rem;font-family:var(--sans)}
 table.xl input.cc{width:4.4rem}
 table.xl input.dl{width:3.4rem}
+table.xl.kin input:not(.nm){width:4.3rem;font-size:13px;padding:7px 4px}table.xl.kin td.o{padding:0 8px}table.xl.kin td.o.v{font-size:14px}
 table.xl td.o{font:600 13px var(--mono);text-align:right;padding:0 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.xl td.o.v{color:var(--accent)}
 table.xl tr.w td.o{color:var(--warn)}
@@ -4429,10 +4430,12 @@ function renderAssayRows(){
     A.stds.map((s,i)=>`<tr data-i="${i}"><td><input class="cc" id="as-${i}-c" data-t="s" data-r="${i}" data-col="0" type="text" inputmode="decimal" value="${esc(s.c)}"></td>`+
       Array.from({length:N},(_,j)=>`<td><input id="as-${i}-${j}" data-t="s" data-r="${i}" data-col="${j+1}" type="text" inputmode="decimal" value="${esc(s.r[j]||"")}"></td>`).join("")+
       `<td class="o" id="as-${i}-m"></td><td><button class="rm" data-rm="${i}" aria-label="Remove standard">×</button></td></tr>`).join("")+`</tbody>`;
-  $("#a-samples").innerHTML=`<thead><tr><th>Sample</th>${rh}<th>Dil.</th><th style="text-align:right">${A.method==="direct"?"Mean":KIN?"ΔA/min":"Mean A"}</th><th style="text-align:right" id="a-rhead">mg/mL</th>${hasGelTool()?"<th>Gel</th><th>Well</th>":""}<th></th></tr></thead><tbody>`+
-    A.samples.map((s,i)=>`<tr data-i="${i}" id="ap-${i}"><td><input class="nm" id="ap-${i}-n" data-t="p" data-r="${i}" data-col="0" type="text" value="${esc(s.name)}" placeholder="${i+1}"></td>`+
+  $("#a-samples").classList.toggle("kin",KIN);
+  const outH=`<th style="text-align:right">${A.method==="direct"?"Mean":KIN?"ΔA/min":"Mean A"}</th><th style="text-align:right" id="a-rhead">mg/mL</th>`;
+  $("#a-samples").innerHTML=`<thead><tr><th>Sample</th>${KIN?outH+rh:rh+"<th>Dil.</th>"+outH}${hasGelTool()?"<th>Gel</th><th>Well</th>":""}<th></th></tr></thead><tbody>`+
+    A.samples.map((s,i)=>`<tr data-i="${i}" id="ap-${i}"><td><input class="nm" id="ap-${i}-n" data-t="p" data-r="${i}" data-col="0" type="text" value="${esc(s.name)}" placeholder="${i+1}"></td>`+(KIN?`<td class="o" id="ap-${i}-m"></td><td class="o v" id="ap-${i}-c"></td>`:"")+
       Array.from({length:N},(_,j)=>`<td><input id="ap-${i}-${j}" data-t="p" data-r="${i}" data-col="${j+1}" type="text" inputmode="decimal" value="${esc(s.r[j]||"")}"></td>`).join("")+
-      `<td><input class="dl" id="ap-${i}-d" data-t="p" data-r="${i}" data-col="${N+1}" type="text" inputmode="decimal" value="${esc(s.dil)}" placeholder="${esc(A.dil)}"></td><td class="o" id="ap-${i}-m"></td><td class="o v" id="ap-${i}-c"></td>${hasGelTool()?`<td><select class="gs" id="ap-${i}-g" data-f="gel" data-r="${i}">${gelOpts(s.gel)}</select></td><td><input class="wl" id="ap-${i}-w" data-f="well" data-r="${i}" type="text" inputmode="numeric" value="${esc(s.well||"")}" placeholder="–"></td>`:""}<td><button class="rm" data-rm="${i}" aria-label="Remove sample">×</button></td></tr>`).join("")+`</tbody>`;
+      (KIN?"":`<td><input class="dl" id="ap-${i}-d" data-t="p" data-r="${i}" data-col="${N+1}" type="text" inputmode="decimal" value="${esc(s.dil)}" placeholder="${esc(A.dil)}"></td><td class="o" id="ap-${i}-m"></td><td class="o v" id="ap-${i}-c"></td>`)+`${hasGelTool()?`<td><select class="gs" id="ap-${i}-g" data-f="gel" data-r="${i}">${gelOpts(s.gel)}</select></td><td><input class="wl" id="ap-${i}-w" data-f="well" data-r="${i}" type="text" inputmode="numeric" value="${esc(s.well||"")}" placeholder="–"></td>`:""}<td><button class="rm" data-rm="${i}" aria-label="Remove sample">×</button></td></tr>`).join("")+`</tbody>`;
 }
 function setCell(t,r,col,val){
   const A=S.assay,N=A.reps;
