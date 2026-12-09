@@ -294,6 +294,21 @@ table.xl input{padding:7px 6px;border-radius:6px;font:14px var(--mono);font-vari
 table.xl input.nm{width:7.5rem;font-family:var(--sans)}
 table.xl input.cc{width:4.4rem}
 table.xl input.dl{width:3.4rem}
+.cmwrap{position:relative;display:inline-block}
+.cmbtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 10px 8px 12px;font:500 14px var(--sans);cursor:pointer;max-width:100%}
+.cmbtn:hover,.cmbtn[aria-expanded="true"]{border-color:var(--accent)}.cmbtn #a-m-lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmbtn b{font-weight:650}.cmbtn i{font-style:normal;color:var(--muted);margin:0 4px}
+.cmenu,.cmsub{position:absolute;z-index:60;min-width:200px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px -10px rgba(0,0,0,.35);padding:5px;display:flex;flex-direction:column}
+.cmenu{top:calc(100% + 4px);left:0}
+.cmi{position:relative}
+.cmi>button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--ink);text-align:left;padding:8px 10px;border-radius:7px;font:14px var(--sans);cursor:pointer;white-space:nowrap}
+.cmi>button .ar{margin-left:auto;color:var(--muted)}.cmi>button small{color:var(--muted);font-size:12px}
+.cmi>button:hover,.cmi.open>button,.cmi>button:focus-visible{background:var(--surface-2);outline:none}
+.cmi>button.on{color:var(--accent);font-weight:600}
+.cmsub{top:-6px;left:calc(100% + 2px);display:none;min-width:280px}
+.cmi.open>.cmsub{display:flex}
+.cmsub.left{left:auto;right:calc(100% + 2px)}
+@media (max-width:640px){.cmsub{position:static;box-shadow:none;border:0;padding:0 0 0 12px;min-width:0}.cmenu{min-width:min(320px,calc(100vw - 30px))}.cmi>button{white-space:normal}}
+table.xl th.tth{white-space:nowrap}table.xl th.tth input{width:3.4rem;padding:3px 4px;font:600 11px var(--mono);margin-right:2px;text-align:right}table.xl select.kall{font-size:11px;padding:3px 2px;font-weight:600}
 table.xl select.sty{width:6.9rem;padding:7px 4px;border-radius:6px;font-size:13px}table.xl input.spr{width:4.4rem}
 #sod-card{display:flex;flex-direction:column;gap:10px}
 table.sodt{border-collapse:collapse;font-size:13px;min-width:100%}table.sodt th,table.sodt td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -1418,7 +1433,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <select id="assay-select" aria-label="Selected assay"></select>
       <button class="btn primary" id="assay-new">+ New</button>
     </div>
-    <label class="f">Method<select id="a-method"><optgroup label="Any microplate assay"><option value="raw">Absorbance only (no standard curve)</option><option value="curve">Standard curve (your own units)</option></optgroup><optgroup label="Protein concentration"><option value="lowry">Lowry (standard curve)</option><option value="bca">BCA (standard curve)</option><option value="bradford">Bradford (standard curve)</option><option value="direct">Direct reading (NanoDrop / A280)</option></optgroup><optgroup label="Immunoassay"><option value="elisa">ELISA (standard curve)</option></optgroup></select></label>
+    <div class="f">Method<span class="cmwrap" style="display:block"><button type="button" class="cmbtn" id="a-m-btn" aria-haspopup="menu" aria-expanded="false" style="width:100%;justify-content:space-between"><span id="a-m-lab">Method</span><svg viewBox="0 0 12 12" width="12" height="12"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="cmenu" id="a-m-menu" role="menu" hidden></div></span><select id="a-method" hidden aria-hidden="true"><optgroup label="Any microplate assay"><option value="raw">Absorbance only (no standard curve)</option><option value="curve">Standard curve (your own units)</option></optgroup><optgroup label="Protein concentration"><option value="lowry">Lowry (standard curve)</option><option value="bca">BCA (standard curve)</option><option value="bradford">Bradford (standard curve)</option><option value="direct">Direct reading (NanoDrop / A280)</option></optgroup><optgroup label="Immunoassay"><option value="elisa">ELISA (standard curve)</option></optgroup></select></div>
 
     <div id="plate-home"></div>
     <div class="card collapsible" data-ck="plate" id="plate-card">
@@ -1471,8 +1486,8 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <p class="note" style="margin:0">Copy cells in Excel (name + absorbance columns), tap the first <b>Sample</b> cell and paste. Extra rows and replicate columns are added automatically; a header row is skipped.</p>
       <div class="row">
         <label class="f" style="flex-direction:row;align-items:center;gap:8px">Default dilution<input id="a-dil" type="text" inputmode="decimal" style="width:70px"></label>
-        <label class="f" id="a-raw-w" style="flex-direction:row;align-items:center;gap:8px" hidden>Result<select id="a-raw" style="width:auto"><option value="mean">Mean absorbance</option><option value="minus">Sample − blank</option><option value="ctrl">Control − sample (e.g. ABTS)</option><option value="kin">Kinetic: rate over time → % inhibition</option><option value="sod">SOD activity: δTHB / protein (total, Mn, Cu/Zn)</option></select></label>
-        <label class="f" id="a-kint-w" style="flex-direction:row;align-items:center;gap:8px" hidden>Read every<input id="a-kint" type="text" inputmode="decimal" style="width:4.5em" value="60">s</label>
+        <label class="f" id="a-raw-w" style="flex-direction:row;align-items:center;gap:8px" hidden>Result<select id="a-raw" style="width:auto" hidden aria-hidden="true"><option value="mean">Mean absorbance</option><option value="minus">Sample − blank</option><option value="ctrl">Control − sample (e.g. ABTS)</option><option value="kin">Kinetic: rate over time → % inhibition</option><option value="sod">SOD activity: δTHB / protein (total, Mn, Cu/Zn)</option></select></label>
+        <label class="f" id="a-kint-w" style="flex-direction:row;align-items:center;gap:8px" hidden title="Fills the times evenly. For uneven reads type each time in the column headers">Read every<input id="a-kint" type="text" inputmode="decimal" style="width:4.5em" value="60">s</label>
         <span class="row" id="a-sod-w" style="gap:8px;align-items:center" hidden><label class="f" style="flex-direction:row;align-items:center;gap:6px">δTHB = A at<select id="a-sod-t2" style="width:auto"></select>− A at<select id="a-sod-t1" style="width:auto"></select></label>
           <label class="f" style="flex-direction:row;align-items:center;gap:6px">Protein from<select id="a-sod-src" style="width:auto;max-width:16rem"></select></label><button class="btn sm" type="button" id="a-sod-fill" title="Fill each sample's protein (mg/mL) from the chosen protein assay, matching by sample name">Fill protein</button></span>
         <label class="f" id="a-unit2-wrap" style="flex-direction:row;align-items:center;gap:8px" hidden>Reading units<select id="a-unit2" style="width:auto"><option value="mg/mL">mg/mL (µg/µL)</option><option value="ug/mL">µg/mL (ng/µL)</option><option value="ng/mL">ng/mL</option><option value="pg/mL">pg/mL</option></select></label>
@@ -1534,7 +1549,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <summary>Assay settings</summary>
       <label class="f">Name<input id="a-name" type="text"></label>
       <label class="f">Date<input id="a-date" type="date"></label>
-      <label class="f">Note<input id="a-note" type="text" placeholder="e.g. hippocampus lysates, 750 nm"></label>
+      <label class="f">Note<textarea id="a-note" rows="2" style="min-height:44px;font-family:var(--sans);font-size:14px" placeholder="e.g. hippocampus lysates, 750 nm"></textarea></label>
       <div class="row" style="justify-content:flex-end"><button class="btn danger sm" id="assay-del">Delete assay</button></div>
     </details>
   </section>
@@ -4315,18 +4330,19 @@ function fitCurve(pts,model){
   };
   return f;
 }
-function kinSlope(r,int){const P=(r||[]).map((x,j)=>[j*int/60,String(x??"").trim()===""?NaN:num(x)]).filter(q=>Number.isFinite(q[1]));if(P.length<2)return{n:P.length,k:NaN,r2:NaN};
+function kinTimes(A){const int=num(A.kint)>0?num(A.kint):60;const N=A.reps||2;const T=[];for(let j=0;j<N;j++){const v=num((A.times||[])[j]);T.push(Number.isFinite(v)?v:(j?T[j-1]+int:0))}return T}
+function kinSlope(r,T){const P=(r||[]).map((x,j)=>[(T[j]??NaN)/60,String(x??"").trim()===""?NaN:num(x)]).filter(q=>Number.isFinite(q[1])&&Number.isFinite(q[0]));if(P.length<2)return{n:P.length,k:NaN,r2:NaN};
   const n=P.length,mx=P.reduce((a,q)=>a+q[0],0)/n,my=P.reduce((a,q)=>a+q[1],0)/n;let sxy=0,sxx=0,syy=0;P.forEach(([x,y])=>{sxy+=(x-mx)*(y-my);sxx+=(x-mx)**2;syy+=(y-my)**2});const k=sxx?sxy/sxx:NaN;return{n,k,r2:syy?sxy*sxy/(sxx*syy):1}}
 const sodKey=n=>String(n||"").replace(/[\s_+\-]*[(\[]?\s*\bKCN\b\s*[)\]]?/ig," ").replace(/\s+/g," ").trim();
 const sodNorm=n=>sodKey(n).toLowerCase().replace(/\s+/g,"");
 const sodTy=s=>s.kcn==="1"?"mn":s.kcn==="0"?"tot":/\bKCN\b/i.test(s.name||"")?"mn":"tot";
 const SOD_M=[["T","Total SOD","#2F6FD8"],["Mn","Mn-SOD","#E0891E"],["CZ","Cu/Zn-SOD","#2E9C5A"]];
-function sodTimes(A){const int=num(A.kint)>0?num(A.kint):60;const so=A.sod||{};const t1=Number.isFinite(num(so.t1))?num(so.t1):60,t2=Number.isFinite(num(so.t2))?num(so.t2):240;const N=A.reps||2;
-  const cl=j=>Math.max(0,Math.min(N-1,j));return{int,t1,t2,j1:cl(Math.round(t1/int)),j2:cl(Math.round(t2/int))}}
+function sodTimes(A){const T=kinTimes(A);const so=A.sod||{};const t1=Number.isFinite(num(so.t1))?num(so.t1):60,t2=Number.isFinite(num(so.t2))?num(so.t2):240;
+  const near=t=>{let b=0;T.forEach((x,j)=>{if(Math.abs(x-t)<Math.abs(T[b]-t))b=j});return b};const j1=near(t1),j2=near(t2);return{T,j1,j2,s1:T[j1],s2:T[j2]}}
 function sodCalc(A){const T=sodTimes(A);const P=(A.sod&&A.sod.prot)||{};const cv=x=>{const t=String(x??"").trim();return t===""?NaN:num(t)};
   const wells=A.samples.map((s,i)=>{const nm=(s.name||"").trim();const has=(s.r||[]).some(v=>String(v??"").trim());if(!nm&&!has)return null;const key=sodKey(nm)||`Row ${i+1}`;const ty=sodTy(s);
     const a1=cv((s.r||[])[T.j1]),a2=cv((s.r||[])[T.j2]);const d=Number.isFinite(a1)&&Number.isFinite(a2)?a2-a1:NaN;const pr=num(P[sodNorm(key)]);const art=Number.isFinite(d)&&d<0;const norm=!art&&Number.isFinite(d)&&pr>0?d/pr:NaN;
-    let flag=null,bad=false;if(has&&!Number.isFinite(d))flag=`No reading at ${T.j1*T.int} s or ${T.j2*T.int} s.`;else if(art){flag="δTHB < 0 (absorbance fell): artefact, left out of the means.";bad=true}else if(has&&!(pr>0))flag=`No protein concentration for "${key}".`;
+    let flag=null,bad=false;if(has&&!Number.isFinite(d))flag=`No reading at ${T.s1} s or ${T.s2} s.`;else if(art){flag="δTHB < 0 (absorbance fell): artefact, left out of the means.";bad=true}else if(has&&!(pr>0))flag=`No protein concentration for "${key}".`;
     return{i,name:nm,key,ty,d,norm,art,ex:!!s.ex,pr,flag,bad}});
   const M=new Map();wells.forEach(w=>{if(!w||!w.name)return;if(!M.has(w.key))M.set(w.key,{key:w.key,group:rcGroupKey(w.key),pr:w.pr,tot:[],mn:[],dt:[],dm:[],nw:{tot:0,mn:0},ex:true});const o=M.get(w.key);if(!w.ex)o.ex=false;o.nw[w.ty]++;if(w.ex||w.art||!Number.isFinite(w.norm))return;(w.ty==="mn"?o.mn:o.tot).push(w.norm);(w.ty==="mn"?o.dm:o.dt).push(w.d)});
   const smp=[...M.values()].map(o=>{const T_=mean(o.tot),Mn=mean(o.mn);return Object.assign(o,{T:T_,Mn,CZ:Number.isFinite(T_)&&Number.isFinite(Mn)?T_-Mn:NaN,dT:mean(o.dt),dM:mean(o.dm)})});
@@ -4339,9 +4355,9 @@ function assayCalc(A){
     const smp=A.samples.map((s,i)=>{const w=C.wells[i];const v=repVals(s.r);if(!w)return{name:s.name,v,m:NaN,cv:NaN,y:NaN,x:NaN,conc:NaN,dil:1,flag:null,bad:false,ref:false};
       return{name:s.name,v,m:w.d,cv:NaN,y:w.d,x:w.d,conc:w.norm,dil:1,flag:w.flag,bad:w.bad,ref:false}});
     return{stds:[],blank:0,pts:[],fit:null,smp,direct:true,raw:true,kin:true,sod:C,R0:NaN}}
-  if(A.method==="raw"&&A.rawMode==="kin"){const int=num(A.kint)>0?num(A.kint):60;const ref=rawRef(A);const ctl=ref.filter(o=>/^(control|kontrola|ctrl)/i.test((o.s.name||"").trim()));const RR=(ctl.length?ctl:ref);
-    const rv=RR.map(o=>kinSlope(o.s.r,int).k).filter(Number.isFinite);const R0=rv.length?mean(rv):NaN;
-    const smp=A.samples.map((s,i)=>{const v=repVals(s.r);const K=kinSlope(s.r,int);const dd=String(s.dil||"").trim()?num(s.dil):num(A.dil);const dil=Number.isFinite(dd)&&dd>0?dd:1;const isRef=ref.some(o=>o.i===i);
+  if(A.method==="raw"&&A.rawMode==="kin"){const KT=kinTimes(A);const ref=rawRef(A);const ctl=ref.filter(o=>/^(control|kontrola|ctrl)/i.test((o.s.name||"").trim()));const RR=(ctl.length?ctl:ref);
+    const rv=RR.map(o=>kinSlope(o.s.r,KT).k).filter(Number.isFinite);const R0=rv.length?mean(rv):NaN;
+    const smp=A.samples.map((s,i)=>{const v=repVals(s.r);const K=kinSlope(s.r,KT);const dd=String(s.dil||"").trim()?num(s.dil):num(A.dil);const dil=Number.isFinite(dd)&&dd>0?dd:1;const isRef=ref.some(o=>o.i===i);
       let conc=isRef||!Number.isFinite(R0)||!R0?NaN:100*(R0-K.k)/R0;let flag=null;
       if(v.length&&!Number.isFinite(R0))flag=`Name a row "Control" (THB without sample) to use its rate as 100%.`;
       else if(isRef&&Number.isFinite(K.k)&&K.k<=0)flag="The control rate isn't rising: check the readings.";
@@ -4467,7 +4483,7 @@ $("#rc-png").addEventListener("click",async()=>{const d=rcData();if(!d||!d.items
 function renderAssay(){try{setTimeout(renderRChart,0)}catch(e){}
   const A=S.assay;if(!A)return;const R=assayCalc(A);const dir=A.method==="direct",raw=A.method==="raw",cur=A.method==="curve";
   $('[data-ck="curve"]').hidden=dir||raw;$('[data-ck="stds"]').hidden=dir||raw;if(S.plateCtx!=="qpcr"){$("#plate-card").hidden=dir;if(!dir)renderPlate()}$("#a-unit2-wrap").hidden=!dir;
-  $("#a-raw-w").hidden=!raw;$("#a-raw").value=A.rawMode||"minus";$("#a-kint-w").hidden=!(raw&&(A.rawMode==="kin"||A.rawMode==="sod"));try{renderSodUI(A,R)}catch(e){console.error(e)}if(document.activeElement!==$("#a-kint"))$("#a-kint").value=A.kint||"60";{const K=raw&&(A.rawMode==="kin"||A.rawMode==="sod");$$("[data-repadd]").forEach(b=>b.textContent=K?"+ Time point":"+ Measurement");$$("[data-reprm]").forEach(b=>b.textContent=K?"− Time point":"− Measurement")}$("#a-cunit-w").hidden=!cur;$("#a-unit-w").hidden=cur;if(cur&&document.activeElement!==$("#a-cunit"))$("#a-cunit").value=A.cunit||"";$("#a-runit").closest("label").hidden=cur;
+  $("#a-raw-w").hidden=true;$("#a-raw").value=A.rawMode||"minus";try{amBtnLab()}catch(e){}$("#a-kint-w").hidden=!(raw&&(A.rawMode==="kin"||A.rawMode==="sod"));try{renderSodUI(A,R)}catch(e){console.error(e)}if(document.activeElement!==$("#a-kint"))$("#a-kint").value=A.kint||"60";{const K=raw&&(A.rawMode==="kin"||A.rawMode==="sod");$$("[data-repadd]").forEach(b=>b.textContent=K?"+ Time point":"+ Measurement");$$("[data-reprm]").forEach(b=>b.textContent=K?"− Time point":"− Measurement")}$("#a-cunit-w").hidden=!cur;$("#a-unit-w").hidden=cur;if(cur&&document.activeElement!==$("#a-cunit"))$("#a-cunit").value=A.cunit||"";$("#a-runit").closest("label").hidden=cur;
   const hasGel=hasGelTool();$(".sendbar #a-send").hidden=!hasGel;$("#a-gelnote").hidden=!hasGel;$("#a-exp").closest("label").hidden=true;
   const wbable=!hasGel&&S.prot&&S.prot.method!=="elisa"&&A.method!=="elisa"&&!isMp(A);$("#a-wb-w").hidden=!wbable;$("#a-wbgo").hidden=!wbable;$("#a-wbnote").hidden=!wbable;
   if(wbable)renderWbPick();
@@ -4500,14 +4516,15 @@ function renderAExp(){const sel=$("#a-exp");const xs=expList();let h="";if(S.exp
   h+=xs.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} (${gelsOf(x.id).length} gel${gelsOf(x.id).length===1?"":"s"})</option>`).join("");sel.innerHTML=h;sel.value=S.exp.id}
 function renderAssayRows(){
   const A=shapeAssay(S.assay);const N=A.reps;const RL=A.method==="direct"?"Reading":"A";const SODM=A.method==="raw"&&A.rawMode==="sod",KIN=A.method==="raw"&&(A.rawMode==="kin"||SODM),KI=num(A.kint)>0?num(A.kint):60;
-  const rh=Array.from({length:N},(_,j)=>KIN?`<th title="Reading at ${+(j*KI).toFixed(1)} s">${+(j*KI).toFixed(1)} s</th>`:`<th>${RL}${N>1?" "+(j+1):""}</th>`).join("");
+  const KTm=KIN?kinTimes(A):[];
+  const rh=Array.from({length:N},(_,j)=>KIN?`<th class="tth"><input data-tt="${j}" type="text" inputmode="decimal" value="${+KTm[j].toFixed(2)}" aria-label="Time of reading ${j+1} in seconds" title="Time of this reading (s). Change it if your reads aren't evenly spaced">s</th>`:`<th>${RL}${N>1?" "+(j+1):""}</th>`).join("");
   $("#a-dil").value=A.dil;renderAExp();
   $("#a-stds").innerHTML=`<thead><tr><th>${unitLabel()}</th>${rh}<th style="text-align:right">Mean</th><th></th></tr></thead><tbody>`+
     A.stds.map((s,i)=>`<tr data-i="${i}"><td><input class="cc" id="as-${i}-c" data-t="s" data-r="${i}" data-col="0" type="text" inputmode="decimal" value="${esc(s.c)}"></td>`+
       Array.from({length:N},(_,j)=>`<td><input id="as-${i}-${j}" data-t="s" data-r="${i}" data-col="${j+1}" type="text" inputmode="decimal" value="${esc(s.r[j]||"")}"></td>`).join("")+
       `<td class="o" id="as-${i}-m"></td><td><button class="rm" data-rm="${i}" aria-label="Remove standard">×</button></td></tr>`).join("")+`</tbody>`;
   $("#a-samples").classList.toggle("kin",KIN);
-  const outH=(SODM?`<th title="Total = without KCN, Mn = with KCN">Well</th><th title="Protein of this sample, mg/mL">Protein</th>`:"")+`<th style="text-align:right">${A.method==="direct"?"Mean":SODM?"δTHB":KIN?"ΔA/min":"Mean A"}</th><th style="text-align:right" id="a-rhead">mg/mL</th>`;
+  const outH=(SODM?`<th><select class="sty kall" id="a-kcn-all" aria-label="Set the well type for every row" title="Set the whole column"><option value="">Well · set all ▾</option><option value="auto">All: auto (KCN in name)</option><option value="0">All: Total</option><option value="1">All: Mn (KCN)</option></select></th><th title="Protein of this sample, mg/mL">Protein</th>`:"")+`<th style="text-align:right">${A.method==="direct"?"Mean":SODM?"δTHB":KIN?"ΔA/min":"Mean A"}</th><th style="text-align:right" id="a-rhead">mg/mL</th>`;
   const SP=(A.sod&&A.sod.prot)||{};
   $("#a-samples").innerHTML=`<thead><tr><th>Sample</th>${KIN?outH+rh:rh+"<th>Dil.</th>"+outH}${hasGelTool()?"<th>Gel</th><th>Well</th>":""}<th></th></tr></thead><tbody>`+
     A.samples.map((s,i)=>`<tr data-i="${i}" id="ap-${i}"><td><input class="nm" id="ap-${i}-n" data-t="p" data-r="${i}" data-col="0" type="text" value="${esc(s.name)}" placeholder="${i+1}"></td>`+(KIN?(SODM?`<td><select class="sty" data-f="kcn" data-r="${i}" aria-label="Well type"><option value="">${/\bKCN\b/i.test(s.name||"")?"Mn (auto)":"Total (auto)"}</option><option value="0"${s.kcn==="0"?" selected":""}>Total</option><option value="1"${s.kcn==="1"?" selected":""}>Mn (KCN)</option></select></td><td><input class="spr" data-sodp="${esc(sodNorm(s.name))}" type="text" inputmode="decimal" value="${esc(SP[sodNorm(s.name)]??"")}" placeholder="mg/mL" aria-label="Protein mg/mL"${(s.name||"").trim()?"":" disabled"}></td>`:"")+`<td class="o" id="ap-${i}-m"></td><td class="o v" id="ap-${i}-c"></td>`:"")+
@@ -4576,6 +4593,33 @@ $("#a-pull-go").addEventListener("click",()=>{const names=$$("#a-pull-list input
 $("#a-smp-add").addEventListener("click",()=>{const n0=S.assay.samples.length;for(let k=0,K=Math.max(1,Math.min(200,parseInt($("#a-smp-add-n").value)||1));k<K;k++)S.assay.samples.push({name:"",dil:"",r:[]});queueSave("assays");renderAssayRows();renderAssay();const e=$(`#ap-${n0}-n`);e&&e.focus()});
 $$("[data-repadd]").forEach(b=>b.addEventListener("click",()=>{S.assay.reps++;renderAssayRows();renderAssay();queueSave("assays");setStatus(`${S.assay.reps} measurements per row (standards and samples)`)}));
 $$("[data-reprm]").forEach(b=>b.addEventListener("click",()=>{const A=S.assay,k=A.reps-1;if(A.reps<=1)return;const used=[...A.stds,...A.samples].some(o=>String((o.r||[])[k]??"").trim()!=="");if(used){setStatus(`Column A ${A.reps} has values; clear them first`,true);return}A.reps--;[...A.stds,...A.samples].forEach(o=>{if(o.r&&o.r.length>A.reps)o.r.length=A.reps});renderAssayRows();renderAssay();queueSave("assays")}));
+const AM_MENU=[["Protein concentration","Lowry, BCA, Bradford, NanoDrop",[["lowry","","Lowry (standard curve)"],["bca","","BCA (standard curve)"],["bradford","","Bradford (standard curve)"],["direct","","Direct reading (NanoDrop / A280)"]]],
+  ["SOD","THB / pyrogallol autoxidation",[["raw","sod","δTHB / protein (total, Mn, Cu/Zn)"],["raw","kin","Rate over time → % inhibition vs Control"]]],
+  ["ABTS","Radical scavenging",[["raw","ctrl","Control − sample"],["raw","mean","Mean absorbance"]]],
+  ["TBARS","Lipid peroxidation",[["curve","","MDA standard curve"]]],
+  ["ELISA","Immunoassay",[["elisa","","Standard curve"]]],
+  ["Other absorbance assay","Any plate reading",[["raw","mean","Mean absorbance"],["raw","minus","Sample − blank"],["raw","ctrl","Control − sample"],["raw","kin","Rate over time → % inhibition vs Control"],["curve","","Standard curve (your own units)"]]]];
+const amKey=A=>[A.method||"",A.method==="raw"?(A.rawMode||"minus"):""];
+function amGroup(A){const [m,r]=amKey(A);const has=g=>AM_MENU.some(([n,,L])=>n===g&&L.some(x=>x[0]===m&&x[1]===r));if(A.amGroup&&has(A.amGroup))return A.amGroup;const t=(S.prot&&S.prot.templateName)||"";
+  for(const g of ["SOD","ABTS","TBARS"])if(new RegExp("^"+g,"i").test(t)&&has(g))return g;for(const g of ["Protein concentration","ELISA","Other absorbance assay"])if(has(g))return g;return "Other absorbance assay"}
+function amBtnLab(){const A=S.assay;if(!A)return;const g=amGroup(A),[m,r]=amKey(A);const it=(AM_MENU.find(x=>x[0]===g)||[,,[]])[2].find(x=>x[0]===m&&x[1]===r);$("#a-m-lab").innerHTML=`<b>${esc(g)}</b><i>›</i>${esc(it?it[2]:m)}`}
+function amClose(){const M=$("#a-m-menu");M.hidden=true;M.innerHTML="";$("#a-m-btn").setAttribute("aria-expanded","false");document.removeEventListener("mousedown",amOut,true)}
+function amOut(e){if(!e.target.closest(".cmwrap"))amClose()}
+$("#a-m-btn").addEventListener("click",()=>{const M=$("#a-m-menu");if(!M.hidden){amClose();return}const A=S.assay;if(!A)return;const cg=amGroup(A),[cm,cr]=amKey(A);
+  M.innerHTML=AM_MENU.map(([g,d,L],gi)=>`<div class="cmi${g===cg?" cur":""}"><button type="button" role="menuitem" aria-haspopup="menu"${g===cg?' class="on"':""}><span>${esc(g)}<br><small>${esc(d)}</small></span><span class="ar">▸</span></button><div class="cmsub" role="menu">${L.map(([m,r,t])=>{const on=g===cg&&m===cm&&r===cr;return `<div class="cmi"><button type="button" role="menuitemradio" data-m="${m}" data-r="${r}" data-g="${esc(g)}"${on?' class="on" aria-checked="true"':""}>${on?"✓ ":""}${esc(t)}</button></div>`}).join("")}</div></div>`).join("");
+  M.hidden=false;$("#a-m-btn").setAttribute("aria-expanded","true");setTimeout(()=>document.addEventListener("mousedown",amOut,true),0);
+  const items=[...M.querySelectorAll(":scope>.cmi")];let tm=0;const openI=it=>{items.forEach(x=>x.classList.toggle("open",x===it));const sb=it.querySelector(".cmsub");sb.classList.remove("left");const r=sb.getBoundingClientRect();if(r.right>innerWidth-8&&innerWidth>640)sb.classList.add("left")};
+  items.forEach(it=>{it.addEventListener("mouseenter",()=>{if(innerWidth<=640)return;clearTimeout(tm);tm=setTimeout(()=>openI(it),60)});it.querySelector(":scope>button").addEventListener("click",e=>{e.stopPropagation();if(it.classList.contains("open")&&innerWidth<=640)it.classList.remove("open");else openI(it)})});
+  const cur=items.find(x=>x.classList.contains("cur"));if(cur)openI(cur);(cur||items[0]).querySelector(":scope>button").focus()});
+$("#a-m-menu").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;const A=S.assay;A.amGroup=b.dataset.g;amClose();const m=b.dataset.m,r=b.dataset.r;
+  if(A.method!==m){const sm=$("#a-method");sm.value=m;sm.dispatchEvent(new Event("input",{bubbles:true}))}
+  if(m==="curve"&&b.dataset.g==="TBARS"&&(!A.cunit||A.cunit==="µM"))A.cunit="µM MDA";
+  if(m==="raw"&&(A.rawMode||"minus")!==r){const sr=$("#a-raw");sr.value=r;sr.dispatchEvent(new Event("input",{bubbles:true}))}
+  queueSave("assays");renderAssay();amBtnLab()});
+$("#a-m-menu").addEventListener("keydown",e=>{if(e.key==="Escape"){amClose();$("#a-m-btn").focus();return}const bs=[...$("#a-m-menu").querySelectorAll("button")].filter(b=>b.offsetParent);const i=bs.indexOf(document.activeElement);
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const n=bs[(i+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length];n&&n.focus()}
+  else if(e.key==="ArrowRight"){const it=document.activeElement.closest(".cmi");if(it&&it.querySelector(".cmsub")){it.classList.add("open");const f=it.querySelector(".cmsub button");f&&f.focus()}}
+  else if(e.key==="ArrowLeft"){const it=document.activeElement.closest(".cmsub");if(it){const pp=it.closest(".cmi");pp.classList.remove("open");pp.querySelector(":scope>button").focus()}}});
 $("#a-raw").addEventListener("input",e=>{const A=S.assay;A.rawMode=e.target.value;if(e.target.value==="kin"||e.target.value==="sod"){if(!A.kint)A.kint="60";if((A.reps||2)<3)A.reps=e.target.value==="sod"?5:6}if(e.target.value==="sod")A.sod=A.sod||{t1:60,t2:240,prot:{}};if(e.target.value!=="mean"&&e.target.value!=="sod"&&!rawRef(A).length){A.samples.unshift({name:e.target.value==="ctrl"||e.target.value==="kin"?"Control":"Blank",dil:"",r:[]})}renderAssayRows();renderAssay();queueSave("assays")});
 function sodSrcAssays(){return Object.values(Store.data.assays).filter(a=>{const p=Store.data.protocols[a.protoId];return p&&a.method!=="elisa"&&!MP_M.has(a.method)&&(!S.assay||a.id!==S.assay.id)&&(a.samples||[]).some(x=>(x.name||"").trim())}).sort((a,b)=>(smNear(b)-smNear(a))||(b.updatedAt||0)-(a.updatedAt||0))}
 function sodBoxSVG(C){const G=C.groups.filter(g=>SOD_M.some(([k])=>g[k].n));if(!G.length)return "";const W=Math.max(420,90+G.length*150),H=330,L=62,Rr=16,Tp=18,B=56;
@@ -4595,12 +4639,12 @@ function sodBoxSVG(C){const G=C.groups.filter(g=>SOD_M.some(([k])=>g[k].n));if(!
   let lx=L;SOD_M.forEach(([k,lab,col])=>{s+=`<rect x="${lx}" y="${H-20}" width="11" height="11" rx="2" fill="${col}" fill-opacity=".25" stroke="${col}"/><text x="${lx+16}" y="${H-10}" font-size="12" fill="#33404a">${lab}</text>`;lx+=lab.length*7+40});
   return s+"</svg>"}
 function renderSodUI(A,R){const on=A.method==="raw"&&A.rawMode==="sod";$("#a-sod-w").hidden=!on;$("#sod-card").hidden=!on;$("#rc-card").hidden=on;if(!on)return;const C=R.sod;A.sod=A.sod||{t1:60,t2:240,prot:{}};
-  const opts=Array.from({length:A.reps||2},(_,j)=>j*C.T.int);const so=t=>opts.map(x=>`<option value="${x}"${Math.abs(x-t)<1e-9?" selected":""}>${+x.toFixed(1)} s</option>`).join("");
-  if(document.activeElement!==$("#a-sod-t1"))$("#a-sod-t1").innerHTML=so(C.T.j1*C.T.int);if(document.activeElement!==$("#a-sod-t2"))$("#a-sod-t2").innerHTML=so(C.T.j2*C.T.int);
+  const so=jj=>C.T.T.map((x,j)=>`<option value="${x}"${j===jj?" selected":""}>${+x.toFixed(2)} s</option>`).join("");
+  if(document.activeElement!==$("#a-sod-t1"))$("#a-sod-t1").innerHTML=so(C.T.j1);if(document.activeElement!==$("#a-sod-t2"))$("#a-sod-t2").innerHTML=so(C.T.j2);
   if(document.activeElement!==$("#a-sod-src")){const L=sodSrcAssays();$("#a-sod-src").innerHTML=L.length?L.map(a=>{const p=Store.data.protocols[a.protoId];return `<option value="${esc(a.id)}"${A.sod.psrc===a.id?" selected":""}>${esc((p&&p.name)||"Experiment")} · ${esc(a.name||"assay")}</option>`}).join(""):`<option value="">No protein assay yet: type it in</option>`;$("#a-sod-fill").disabled=!L.length}
   const f4=v=>Number.isFinite(v)?(+v.toPrecision(4)).toString():"–";
   const nW=C.wells.filter(w=>w&&w.name).length,nA=C.wells.filter(w=>w&&w.art).length,nP=C.smp.filter(o=>!(o.pr>0)).length;
-  $("#sod-note").innerHTML=`δTHB = A(${C.T.j2*C.T.int} s) − A(${C.T.j1*C.T.int} s), divided by the sample's protein (mg/mL). Replicate wells of the same type are averaged; Cu/Zn = Total − Mn. A smaller δTHB means more SOD.`+(nA?` <b style="color:var(--bad)">${nA} well${nA>1?"s":""} with δTHB &lt; 0 left out.</b>`:"")+(nP&&nW?` <b style="color:var(--warn)">${nP} sample${nP>1?"s":""} without protein.</b>`:"");
+  $("#sod-note").innerHTML=`δTHB = A(${C.T.s2} s) − A(${C.T.s1} s), divided by the sample's protein (mg/mL). Replicate wells of the same type are averaged; Cu/Zn = Total − Mn. A smaller δTHB means more SOD.`+(nA?` <b style="color:var(--bad)">${nA} well${nA>1?"s":""} with δTHB &lt; 0 left out.</b>`:"")+(nP&&nW?` <b style="color:var(--warn)">${nP} sample${nP>1?"s":""} without protein.</b>`:"");
   const svg=sodBoxSVG(C);$("#sod-box").innerHTML=svg||`<p class="note" style="margin:0">Enter the readings, mark the KCN wells and add protein to see the plot.</p>`;
   const sw=k=>{const m=SOD_M.find(x=>x[0]===k);return `<span class="sodk" style="background:${m[2]}"></span>${m[1]}`};
   $("#sod-gt").innerHTML=`<thead><tr><th>Group</th>${SOD_M.map(([k])=>`<th>${sw(k)}</th><th>n</th>`).join("")}</tr></thead><tbody>`+C.groups.map(g=>`<tr><td>${esc(g.g)}</td>${SOD_M.map(([k])=>`<td>${g[k].n?f4(g[k].m)+(Number.isFinite(g[k].se)?" ± "+f4(g[k].se):""):"–"}</td><td class="x">${g[k].n}</td>`).join("")}</tr>`).join("")+`</tbody>`;
@@ -4623,8 +4667,12 @@ $("#sod-st").addEventListener("click",e=>{const tr=e.target.closest("tr");if(!tr
 $("#sod-copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(sodTSV());setStatus("Tables copied")}catch(e){setStatus("Couldn't copy",true)}});
 $("#sod-png").addEventListener("click",()=>{const svg=sodBoxSVG(assayCalc(S.assay).sod);if(svg)svgToPng(svg,`${(S.prot&&S.prot.name)||"SOD"} - SOD activity`)});
 $("#sod-save").addEventListener("click",()=>{const C=assayCalc(S.assay).sod;if(!C.groups.length){setStatus("Nothing to save yet",true);return}const rows=[];C.groups.forEach(g=>SOD_M.forEach(([k,lab])=>{if(g[k].n)rows.push({g:`${g.g} · ${lab}`,n:g[k].n,m:g[k].m,sd:g[k].sd,sem:g[k].se})}));
-  saveResultSnap({title:(S.assay.name&&S.assay.name!=="Plate reading"?S.assay.name:"SOD activity"),src:`SOD · δTHB ${C.T.j2*C.T.int}−${C.T.j1*C.T.int} s / protein`,by:"group",unit:"δTHB / protein (mg/mL)",err:"sem",rows,svg:sodBoxSVG(C)})});
-$("#a-kint").addEventListener("input",e=>{S.assay.kint=e.target.value.trim();renderAssayRows();renderAssay();queueSave("assays")});
+  saveResultSnap({title:(S.assay.name&&S.assay.name!=="Plate reading"?S.assay.name:"SOD activity"),src:`SOD · δTHB ${C.T.s2}−${C.T.s1} s / protein`,by:"group",unit:"δTHB / protein (mg/mL)",err:"sem",rows,svg:sodBoxSVG(C)})});
+$("#a-samples").addEventListener("change",e=>{const t=e.target;const A=S.assay;if(!A)return;
+  if(t.matches("[data-tt]")){const T=kinTimes(A);const v=num(t.value);if(!Number.isFinite(v)){t.value=T[+t.dataset.tt];return}T[+t.dataset.tt]=v;A.times=T.map(String);queueSave("assays");renderAssayRows();renderAssay();return}
+  if(t.id==="a-kcn-all"){const v=t.value;if(!v)return;A.samples.forEach(x=>{if(v==="auto")delete x.kcn;else x.kcn=v});queueSave("assays");renderAssayRows();renderAssay();setStatus(v==="1"?"Every row: Mn (KCN)":v==="0"?"Every row: Total":"Every row: auto (KCN in the name)")}});
+$("#a-samples").addEventListener("input",e=>{if(e.target.matches("[data-tt],#a-kcn-all"))e.stopImmediatePropagation()},true);
+$("#a-kint").addEventListener("input",e=>{S.assay.kint=e.target.value.trim();delete S.assay.times;renderAssayRows();renderAssay();queueSave("assays")});
 $("#a-cunit").addEventListener("input",e=>{S.assay.cunit=e.target.value;renderAssayRows();renderAssay();queueSave("assays")});
 $("#a-method").addEventListener("input",e=>{S.assay.method=e.target.value;if(e.target.value==="curve"&&!S.assay.cunit)S.assay.cunit="µM";if(e.target.value==="direct"&&!S.assay.runit)S.assay.runit=S.assay.unit;renderAssayRows();renderAssay();queueSave("assays")});
 $("#a-unit2").addEventListener("input",e=>{S.assay.unit=e.target.value;S.assay.runit=e.target.value;$("#a-runit").value=e.target.value;renderAssay();queueSave("assays")});
@@ -6575,7 +6623,7 @@ function flushNotes(){noteDirty.forEach(n=>Store.save("notes",n));noteDirty.clea
 $("#note-new").addEventListener("click",()=>{const n={id:uid(),text:"",created:Date.now(),exp:null,pin:false};Store.save("notes",n);$("#note-search").value="";renderNotes();const t=$(`#nt-${n.id}`);t&&t.focus()});
 $("#note-search").addEventListener("input",renderNotes);
 /* ---------- links in notes: [text](#/r/id) to recipes/experiments, [text](https://…) or bare web addresses ---------- */
-const LN_SEL='#p-notes,#rep-results,#hist-notes,#r-notes,#cal-daynote,#fin-notes,#note-list textarea,textarea[data-k="notes"]';
+const LN_SEL='#a-note,#p-notes,#rep-results,#hist-notes,#r-notes,#cal-daynote,#fin-notes,#note-list textarea,textarea[data-k="notes"]';
 const LN_RE=/\[([^\]\n]+)\]\(((?:#\/|https?:\/\/)[^)\s]+)\)|(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]'])/g;
 const lnHas=t=>{LN_RE.lastIndex=0;return LN_RE.test(t||"")};
 function lnTarget(href){const m=/^#\/(r|p)\/([^/]+)/.exec(href);if(!m)return null;const id=decodeURIComponent(m[2]);return m[1]==="r"?Store.data.solutions[id]:Store.data.protocols[id]}
