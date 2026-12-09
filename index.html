@@ -1188,6 +1188,23 @@ html.oncal #cal-btn{background:var(--accent);border-color:var(--accent);color:va
 ul.todo{list-style:none;margin:6px 0 4px;padding:0}
 ul.todo li{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}
 ul.todo li:last-child{border-bottom:0}
+.lnview{white-space:pre-wrap;overflow-wrap:anywhere;cursor:text;border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:44px;font:14px/1.5 var(--sans);background:var(--surface);color:var(--ink)}
+.note-card .lnview{border:0;padding:4px 0;font-size:15px;background:transparent;min-height:64px}
+.lnview a{color:var(--accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-weight:550}
+.lnview a.int{text-decoration:none;background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:6px;padding:0 5px;white-space:nowrap}
+.lnview a.int:hover{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.lnview a.gone{color:var(--muted);text-decoration:line-through;background:var(--surface-2)}
+.lnbar{display:flex;justify-content:flex-end;margin-top:4px}
+.lnbar button{font-size:12px;padding:3px 9px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.lnbar button:hover{color:var(--accent);border-color:var(--accent)}
+.lnpick{position:fixed;z-index:1000;width:min(360px,calc(100vw - 20px));background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px -12px rgba(0,0,0,.4);padding:10px;display:flex;flex-direction:column;gap:8px}
+.lnpick input{width:100%}
+.lnpick .lnres{max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.lnpick .lnres h4{margin:6px 4px 2px;font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.lnpick .lnres button{display:flex;gap:8px;align-items:center;text-align:left;border:0;background:transparent;padding:7px 8px;border-radius:8px;cursor:pointer;color:var(--ink);font-size:14px;width:100%}
+.lnpick .lnres button:hover,.lnpick .lnres button.on{background:var(--surface-2)}
+.lnpick .lnres button small{color:var(--muted);margin-left:auto;flex:none;font-size:11.5px}
+.lnpick .lnres button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .apull{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface-2)}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;max-height:260px;overflow:auto}
 .pchips label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:4px 10px 4px 7px;font-size:13px;cursor:pointer}
@@ -6410,6 +6427,53 @@ function noteSaveSoon(n){noteDirty.set(n.id,n);clearTimeout(noteSaveSoon.t);note
 function flushNotes(){noteDirty.forEach(n=>Store.save("notes",n));noteDirty.clear()}
 $("#note-new").addEventListener("click",()=>{const n={id:uid(),text:"",created:Date.now(),exp:null,pin:false};Store.save("notes",n);$("#note-search").value="";renderNotes();const t=$(`#nt-${n.id}`);t&&t.focus()});
 $("#note-search").addEventListener("input",renderNotes);
+/* ---------- links in notes: [text](#/r/id) to recipes/experiments, [text](https://…) or bare web addresses ---------- */
+const LN_SEL='#p-notes,#rep-results,#hist-notes,#r-notes,#cal-daynote,#fin-notes,#note-list textarea,textarea[data-k="notes"]';
+const LN_RE=/\[([^\]\n]+)\]\(((?:#\/|https?:\/\/)[^)\s]+)\)|(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]'])/g;
+const lnHas=t=>{LN_RE.lastIndex=0;return LN_RE.test(t||"")};
+function lnTarget(href){const m=/^#\/(r|p)\/([^/]+)/.exec(href);if(!m)return null;const id=decodeURIComponent(m[2]);return m[1]==="r"?Store.data.solutions[id]:Store.data.protocols[id]}
+function lnRender(t){t=t||"";let out="",i=0,m;LN_RE.lastIndex=0;
+  while((m=LN_RE.exec(t))){out+=esc(t.slice(i,m.index));i=LN_RE.lastIndex;const href=m[2]||m[3],lab=m[1]||m[3];
+    if(href.startsWith("#/")){const x=lnTarget(href),ic=href.startsWith("#/r/")?"⚗︎ ":"🧪 ";out+=`<a class="int${x?"":" gone"}" data-lnk="${esc(href)}" title="${x?"Open "+esc(x.name||lab):"Not found (deleted?)"}">${ic}${esc(lab)}</a>`}
+    else out+=`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(href)}">${esc(lab)}</a>`}
+  return out+esc(t.slice(i))}
+const LN_DESC=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value");
+function lnSync(ta){const v=ta._lnv;if(!v)return;const show=document.activeElement!==ta&&lnHas(ta.value)&&!ta.disabled;if(show){v.innerHTML=lnRender(ta.value);v.style.minHeight=Math.max(44,ta.offsetHeight||0)+"px"}v.hidden=!show;ta.hidden=show;if(ta._lnb)ta._lnb.hidden=document.activeElement!==ta}
+function lnEnhance(ta){if(ta._lnv||!ta.matches(LN_SEL))return;
+  const v=document.createElement("div");v.className="lnview";v.hidden=true;v.tabIndex=0;ta.after(v);ta._lnv=v;
+  const bar=document.createElement("div");bar.className="lnbar";bar.hidden=true;bar.innerHTML=`<button type="button" title="Link to a recipe, an experiment or a web page (Ctrl+K)">🔗 Link</button>`;v.after(bar);ta._lnb=bar;
+  bar.addEventListener("mousedown",e=>e.preventDefault());bar.querySelector("button").addEventListener("click",()=>lnPick(ta));
+  Object.defineProperty(ta,"value",{configurable:true,get(){return LN_DESC.get.call(this)},set(x){LN_DESC.set.call(this,x);lnSync(this)}});
+  v.addEventListener("click",e=>{const a=e.target.closest("a");if(a){if(a.dataset.lnk){e.preventDefault();if(!lnTarget(a.dataset.lnk)){setStatus("That item doesn't exist any more",true);return}goRoute(a.dataset.lnk)}return}
+    v.hidden=true;ta.hidden=false;ta.focus();const n=ta.value.length;try{ta.setSelectionRange(n,n)}catch(er){}});
+  v.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.target.closest("a")){e.preventDefault();v.click()}});
+  ta.addEventListener("focus",()=>{if(ta._lnb)ta._lnb.hidden=false});
+  ta.addEventListener("blur",()=>setTimeout(()=>{if(!document.querySelector(".lnpick"))lnSync(ta)},120));
+  ta.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&(e.key==="k"||e.key==="K")){e.preventDefault();lnPick(ta)}});
+  lnSync(ta)}
+function lnPick(ta){document.querySelectorAll(".lnpick").forEach(x=>x.remove());const s0=ta.selectionStart??ta.value.length,s1=ta.selectionEnd??s0;const sel=ta.value.slice(s0,s1).trim();
+  const P=document.createElement("div");P.className="lnpick";P.innerHTML=`<input type="search" placeholder="Search recipes and experiments, or paste a web address" aria-label="Link to"><div class="lnres"></div><div class="note" style="margin:0;font-size:12px">${sel?`Linked text: <b>${esc(sel.slice(0,40))}</b>`:"Tip: select some text first to use it as the link text."}</div>`;
+  document.body.appendChild(P);const r=(ta.hidden?ta._lnv:ta).getBoundingClientRect();const top=Math.min(r.bottom+6,innerHeight-360);P.style.top=Math.max(8,top)+"px";P.style.left=Math.max(10,Math.min(r.left,innerWidth-P.offsetWidth-10))+"px";
+  const inp=P.querySelector("input"),res=P.querySelector(".lnres");let opts=[],on=0;
+  const close=back=>{P.remove();document.removeEventListener("mousedown",outside,true);if(back){ta.focus();try{ta.setSelectionRange(s0,s1)}catch(e){}}else lnSync(ta)};
+  const outside=e=>{if(!P.contains(e.target))close(false)};setTimeout(()=>document.addEventListener("mousedown",outside,true),0);
+  const put=o=>{const lab=(sel||o.label).replace(/[\[\]]/g,"");const txt=`[${lab}](${o.href})`;const v=ta.value;const pre=v.slice(0,s0),post=v.slice(s1);const sp=pre&&!/\s$/.test(pre)?" ":"";
+    LN_DESC.set.call(ta,pre+sp+txt+post);const c=(pre+sp+txt).length;ta.dispatchEvent(new Event("input",{bubbles:true}));ta.dispatchEvent(new Event("change",{bubbles:true}));close(true);try{ta.setSelectionRange(c,c)}catch(e){}setStatus("Link added")};
+  const draw=()=>{const q=inp.value.trim(),ql=q.toLowerCase();opts=[];let h="";
+    if(/^(https?:\/\/|www\.)\S+$/i.test(q)){const u=/^www\./i.test(q)?"https://"+q:q;opts.push({href:u,label:sel||u.replace(/^https?:\/\//,"").replace(/\/$/,"")});h+=`<h4>Web page</h4><button data-o="0">🌐 <span>${esc(u)}</span></button>`}
+    const rec=Object.values(Store.data.solutions).filter(x=>x&&x.name&&(!ql||x.name.toLowerCase().includes(ql))).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,ql?20:8);
+    const exs=protList().filter(x=>x&&!x.isTemplate&&(!ql||(x.name||"").toLowerCase().includes(ql)||(pj(x)||"").toLowerCase().includes(ql))).slice(0,ql?20:8);
+    if(rec.length){h+=`<h4>Recipes</h4>`;rec.forEach(x=>{h+=`<button data-o="${opts.length}">⚗︎ <span>${esc(x.name)}</span></button>`;opts.push({href:"#/r/"+encodeURIComponent(x.id),label:x.name})})}
+    if(exs.length){h+=`<h4>Experiments</h4>`;exs.forEach(x=>{h+=`<button data-o="${opts.length}">🧪 <span>${esc(x.name||"Untitled")}</span><small>${esc(pj(x)||"")}</small></button>`;opts.push({href:"#/p/"+encodeURIComponent(x.id),label:x.name||"Experiment"})})}
+    if(!opts.length)h=`<p class="note" style="margin:6px 4px">${q?"Nothing found. For a web page paste its address (https://…).":"No recipes or experiments yet."}</p>`;
+    res.innerHTML=h;on=0;mark()};
+  const mark=()=>res.querySelectorAll("button").forEach((b,i)=>b.classList.toggle("on",i===on));
+  res.addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(b)put(opts[+b.dataset.o])});
+  inp.addEventListener("input",draw);
+  inp.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();close(true)}else if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();on=Math.max(0,Math.min(opts.length-1,on+(e.key==="ArrowDown"?1:-1)));mark();const b=res.querySelectorAll("button")[on];b&&b.scrollIntoView({block:"nearest"})}else if(e.key==="Enter"){e.preventDefault();if(opts[on])put(opts[on])}});
+  draw();inp.focus()}
+document.querySelectorAll(LN_SEL).forEach(lnEnhance);
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;if(n.matches&&n.matches("textarea"))lnEnhance(n);else if(n.querySelectorAll)n.querySelectorAll("textarea").forEach(lnEnhance)}}).observe(document.body,{childList:true,subtree:true});
 $("#note-list").addEventListener("input",e=>{const c=e.target.closest("[data-n]");if(!c||e.target.tagName!=="TEXTAREA")return;const n=Object.assign({},Store.data.notes[c.dataset.n]||{id:c.dataset.n});n.text=e.target.value;Store.data.notes[n.id]=n;e.target.style.height="auto";e.target.style.height=Math.max(64,e.target.scrollHeight)+"px";noteSaveSoon(n)});
 $("#note-list").addEventListener("change",e=>{const c=e.target.closest("[data-n]");if(!c||e.target.dataset.f!=="exp")return;flushNotes();const n=clone(Store.data.notes[c.dataset.n]);n.exp=e.target.value||null;Store.save("notes",n)});
 $("#note-list").addEventListener("click",async e=>{const b=e.target.closest("button[data-f]");if(!b)return;const c=b.closest("[data-n]");const id=c.dataset.n;flushNotes();
