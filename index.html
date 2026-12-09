@@ -294,6 +294,7 @@ table.xl input{padding:7px 6px;border-radius:6px;font:14px var(--mono);font-vari
 table.xl input.nm{width:7.5rem;font-family:var(--sans)}
 table.xl input.cc{width:4.4rem}
 table.xl input.dl{width:3.4rem}
+table.xl .ccp{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:6px;font-size:11px;line-height:1;padding:3px 5px;margin-right:5px;cursor:pointer;vertical-align:1px}table.xl .ccp:hover{color:var(--accent);border-color:var(--accent)}table.xl .ccp.ok{color:#fff;background:var(--accent);border-color:var(--accent)}
 .cmwrap{position:relative;display:inline-block}
 .cmbtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 10px 8px 12px;font:500 14px var(--sans);cursor:pointer;max-width:100%}
 .cmbtn:hover,.cmbtn[aria-expanded="true"]{border-color:var(--accent)}.cmbtn #a-m-lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmbtn b{font-weight:650}.cmbtn i{font-style:normal;color:var(--muted);margin:0 4px}
@@ -4524,7 +4525,7 @@ function renderAssayRows(){
       Array.from({length:N},(_,j)=>`<td><input id="as-${i}-${j}" data-t="s" data-r="${i}" data-col="${j+1}" type="text" inputmode="decimal" value="${esc(s.r[j]||"")}"></td>`).join("")+
       `<td class="o" id="as-${i}-m"></td><td><button class="rm" data-rm="${i}" aria-label="Remove standard">×</button></td></tr>`).join("")+`</tbody>`;
   $("#a-samples").classList.toggle("kin",KIN);
-  const outH=(SODM?`<th><select class="sty kall" id="a-kcn-all" aria-label="Set the well type for every row" title="Set the whole column"><option value="">Well · set all ▾</option><option value="auto">All: auto (KCN in name)</option><option value="0">All: Total</option><option value="1">All: Mn (KCN)</option></select></th><th title="Protein of this sample, mg/mL">Protein</th>`:"")+`<th style="text-align:right">${A.method==="direct"?"Mean":SODM?"δTHB":KIN?"ΔA/min":"Mean A"}</th><th style="text-align:right" id="a-rhead">mg/mL</th>`;
+  const outH=(SODM?`<th><select class="sty kall" id="a-kcn-all" aria-label="Set the well type for every row" title="Set the whole column"><option value="">Well · set all ▾</option><option value="auto">All: auto (KCN in name)</option><option value="0">All: Total</option><option value="1">All: Mn (KCN)</option></select></th><th title="Protein of this sample, mg/mL">Protein</th>`:"")+`<th style="text-align:right"><button class="ccp" type="button" data-ccol="m" title="Copy this column (paste into Excel)">⧉</button>${A.method==="direct"?"Mean":SODM?"δTHB":KIN?"ΔA/min":"Mean A"}</th><th style="text-align:right"><button class="ccp" type="button" data-ccol="c" title="Copy this column (paste into Excel)">⧉</button><span id="a-rhead">mg/mL</span></th>`;
   const SP=(A.sod&&A.sod.prot)||{};
   $("#a-samples").innerHTML=`<thead><tr><th>Sample</th>${KIN?outH+rh:rh+"<th>Dil.</th>"+outH}${hasGelTool()?"<th>Gel</th><th>Well</th>":""}<th></th></tr></thead><tbody>`+
     A.samples.map((s,i)=>`<tr data-i="${i}" id="ap-${i}"><td><input class="nm" id="ap-${i}-n" data-t="p" data-r="${i}" data-col="0" type="text" value="${esc(s.name)}" placeholder="${i+1}"></td>`+(KIN?(SODM?`<td><select class="sty" data-f="kcn" data-r="${i}" aria-label="Well type"><option value="">${/\bKCN\b/i.test(s.name||"")?"Mn (auto)":"Total (auto)"}</option><option value="0"${s.kcn==="0"?" selected":""}>Total</option><option value="1"${s.kcn==="1"?" selected":""}>Mn (KCN)</option></select></td><td><input class="spr" data-sodp="${esc(sodNorm(s.name))}" type="text" inputmode="decimal" value="${esc(SP[sodNorm(s.name)]??"")}" placeholder="mg/mL" aria-label="Protein mg/mL"${(s.name||"").trim()?"":" disabled"}></td>`:"")+`<td class="o" id="ap-${i}-m"></td><td class="o v" id="ap-${i}-c"></td>`:"")+
@@ -4560,6 +4561,12 @@ function cellPaste(e){
     if(!nx){t==="s"?S.assay.stds.push({c:"",r:[]}):S.assay.samples.push({name:"",dil:"",r:[]});renderAssayRows();renderAssay();nx=document.querySelector(`[data-t="${t}"][data-r="${r}"][data-col="${c}"]`)}
     nx&&nx.focus()})});
 $("#a-stds").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;S.assay.stds.splice(+b.dataset.rm,1);renderAssayRows();renderAssay();queueSave("assays")});
+$("#a-samples").addEventListener("click",async e=>{const cb=e.target.closest("[data-ccol]");if(!cb)return;const A=S.assay,R=assayCalc(A),k=cb.dataset.ccol;
+  const comma=[...A.samples,...A.stds].some(o=>(o.r||[]).some(v=>/^\s*-?\d+,\d/.test(String(v??""))));
+  let last=-1;A.samples.forEach((x,i)=>{if((x.name||"").trim()||repVals(x.r).length)last=i});
+  const L=A.samples.slice(0,last+1).map((x,i)=>{const td=$(`#ap-${i}-${k}`);let t=td?td.textContent.trim():"";if(!/^-?[\d.]+(e-?\d+)?$/i.test(t))return "";const v=k==="c"&&R.smp[i]&&Number.isFinite(R.smp[i].conc)&&!R.raw?R.smp[i].conc*ru()[0]:k==="c"&&R.smp[i]?R.smp[i].conc:R.smp[i]?R.smp[i].m:NaN;
+    const s=Number.isFinite(v)?String(+v.toPrecision(6)):t;return comma?s.replace(".",","):s});
+  try{await navigator.clipboard.writeText(L.join("\n"));cb.classList.add("ok");cb.textContent="✓";setTimeout(()=>{cb.classList.remove("ok");cb.textContent="⧉"},1200);setStatus(`${L.filter(Boolean).length} values copied${comma?" (decimal comma)":""}: paste into Excel`)}catch(er){setStatus("Couldn't copy",true)}});
 $("#a-samples").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;S.assay.samples.splice(+b.dataset.rm,1);renderAssayRows();renderAssay();queueSave("assays")});
 $("#a-std-add").addEventListener("click",()=>{const n0=S.assay.stds.length;for(let k=0,K=Math.max(1,Math.min(200,parseInt($("#a-std-add-n").value)||1));k<K;k++)S.assay.stds.push({c:"",r:[]});queueSave("assays");renderAssayRows();renderAssay();$(`#as-${n0}-c`).focus()});
 // ---- pull sample names from another experiment (homogenization, BCA…) ----
