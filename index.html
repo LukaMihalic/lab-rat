@@ -1457,7 +1457,8 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <p class="note" style="margin:0">Copy cells in Excel (name + absorbance columns), tap the first <b>Sample</b> cell and paste. Extra rows and replicate columns are added automatically; a header row is skipped.</p>
       <div class="row">
         <label class="f" style="flex-direction:row;align-items:center;gap:8px">Default dilution<input id="a-dil" type="text" inputmode="decimal" style="width:70px"></label>
-        <label class="f" id="a-raw-w" style="flex-direction:row;align-items:center;gap:8px" hidden>Result<select id="a-raw" style="width:auto"><option value="mean">Mean absorbance</option><option value="minus">Sample − blank</option><option value="ctrl">Control − sample (e.g. ABTS, SOD)</option></select></label>
+        <label class="f" id="a-raw-w" style="flex-direction:row;align-items:center;gap:8px" hidden>Result<select id="a-raw" style="width:auto"><option value="mean">Mean absorbance</option><option value="minus">Sample − blank</option><option value="ctrl">Control − sample (e.g. ABTS)</option><option value="kin">Kinetic: rate over time → % inhibition (SOD)</option></select></label>
+        <label class="f" id="a-kint-w" style="flex-direction:row;align-items:center;gap:8px" hidden>Read every<input id="a-kint" type="text" inputmode="decimal" style="width:4.5em" value="60">s</label>
         <label class="f" id="a-unit2-wrap" style="flex-direction:row;align-items:center;gap:8px" hidden>Reading units<select id="a-unit2" style="width:auto"><option value="mg/mL">mg/mL (µg/µL)</option><option value="ug/mL">µg/mL (ng/µL)</option><option value="ng/mL">ng/mL</option><option value="pg/mL">pg/mL</option></select></label>
       </div>
       <div class="tablewrap"><table class="xl" id="a-samples"></table></div>
@@ -4187,7 +4188,7 @@ function newAssayBase(){
   const stds=prev&&prev.stds&&prev.stds.length?prev.stds.map(x=>({c:x.c,r:[]})):["0","50","100","200","300","400","500"].map(c=>({c,r:[]}));
   const m0=prev&&prev.method?prev.method:(mpDefault()||S.prot.assayMethod||"lowry");const tn=/^TBARS/i.test(S.prot.templateName||"")?"µM MDA":/^ABTS/i.test(S.prot.templateName||"")?"µM Trolox":"";
   if(!prev&&m0==="curve"&&tn){const r={id:uid(),protoId:S.prot.id,method:"curve",name:(/^TBARS/i.test(S.prot.templateName)?"TBARS":"ABTS")+" plate",date:today(),note:"",unit:"ug/mL",cunit:tn,model:"linear",blank:/^ABTS/i.test(S.prot.templateName||"")?"0":"1",dil:"1",reps:2,runit:"mg/mL",stds:(/^TBARS/i.test(S.prot.templateName)?["0","1","10","25","50","100"]:["0","0.25","0.5","1","1.5","2"].map(x=>String(+x*1000))).map(c=>({c,r:[]})),samples:Array.from({length:6},()=>({name:"",dil:"",r:[]}))};return r}
-  if(!prev&&m0==="raw"){return{id:uid(),protoId:S.prot.id,method:"raw",name:"Plate reading",date:today(),note:"",unit:"ug/mL",model:"linear",blank:"1",dil:"1",reps:2,runit:"mg/mL",rawMode:/^(SOD|ABTS)/i.test(S.prot.templateName||"")?"ctrl":"minus",stds:[],samples:[{name:/^SOD/i.test(S.prot.templateName||"")?"Control":"Blank",dil:"",r:[]}].concat(Array.from({length:6},()=>({name:"",dil:"",r:[]})))}}
+  if(!prev&&m0==="raw"){return{id:uid(),protoId:S.prot.id,method:"raw",name:"Plate reading",date:today(),note:"",unit:"ug/mL",model:"linear",blank:"1",dil:"1",reps:/^SOD/i.test(S.prot.templateName||"")?6:2,kint:"60",runit:"mg/mL",rawMode:/^SOD/i.test(S.prot.templateName||"")?"kin":/^ABTS/i.test(S.prot.templateName||"")?"ctrl":"minus",stds:[],samples:[{name:/^SOD/i.test(S.prot.templateName||"")?"Control":"Blank",dil:"",r:[]}].concat(Array.from({length:6},()=>({name:"",dil:"",r:[]})))}}
   return{id:uid(),protoId:S.prot.id,method:m0,name:({lowry:"Lowry",bca:"BCA",bradford:"Bradford",direct:"Protein",elisa:"ELISA",curve:"Standard curve",raw:"Plate reading"})[m0]+(MP_M.has(m0)?"":" assay"),date:today(),note:"",unit:prev?prev.unit:((S.prot.assayMethod==="direct")?"mg/mL":"ug/mL"),model:prev?prev.model:"linear",blank:prev?prev.blank:"1",dil:prev&&prev.dil?prev.dil:"1",reps:prev&&prev.reps?prev.reps:3,runit:prev&&prev.runit?prev.runit:"mg/mL",stds,samples:Array.from({length:6},()=>({name:"",dil:"",r:[]}))};
 }
 function draftAssay(){const a=newAssay();a.draft=true;return a}
@@ -4198,7 +4199,7 @@ function shapeAssay(A){
   return A;
 }
 const RUNIT={"mg/mL":[1,"mg/mL"],"ug/mL":[1000,"µg/mL"],"ng/mL":[1e6,"ng/mL"],"pg/mL":[1e9,"pg/mL"]};
-function ru(){const A=S.assay;if(A&&A.method==="curve")return [1,A.cunit||"units"];if(A&&A.method==="raw")return [1,(A.rawMode||"minus")==="mean"?"A":"ΔA"];return RUNIT[A.runit]||RUNIT["mg/mL"]}
+function ru(){const A=S.assay;if(A&&A.method==="curve")return [1,A.cunit||"units"];if(A&&A.method==="raw")return [1,A.rawMode==="kin"?"% inhibition":(A.rawMode||"minus")==="mean"?"A":"ΔA"];return RUNIT[A.runit]||RUNIT["mg/mL"]}
 function fmtC(v){if(!Number.isFinite(v))return "—";const a=Math.abs(v);return v.toFixed(a>=100?0:a>=10?1:a>=1?2:3)}
 const repVals=r=>(r||[]).map(num).filter(Number.isFinite);
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN;
@@ -4258,7 +4259,19 @@ function fitCurve(pts,model){
   };
   return f;
 }
+function kinSlope(r,int){const P=(r||[]).map((x,j)=>[j*int/60,String(x??"").trim()===""?NaN:num(x)]).filter(q=>Number.isFinite(q[1]));if(P.length<2)return{n:P.length,k:NaN,r2:NaN};
+  const n=P.length,mx=P.reduce((a,q)=>a+q[0],0)/n,my=P.reduce((a,q)=>a+q[1],0)/n;let sxy=0,sxx=0,syy=0;P.forEach(([x,y])=>{sxy+=(x-mx)*(y-my);sxx+=(x-mx)**2;syy+=(y-my)**2});const k=sxx?sxy/sxx:NaN;return{n,k,r2:syy?sxy*sxy/(sxx*syy):1}}
 function assayCalc(A){
+  if(A.method==="raw"&&A.rawMode==="kin"){const int=num(A.kint)>0?num(A.kint):60;const ref=rawRef(A);const ctl=ref.filter(o=>/^(control|kontrola|ctrl)/i.test((o.s.name||"").trim()));const RR=(ctl.length?ctl:ref);
+    const rv=RR.map(o=>kinSlope(o.s.r,int).k).filter(Number.isFinite);const R0=rv.length?mean(rv):NaN;
+    const smp=A.samples.map((s,i)=>{const v=repVals(s.r);const K=kinSlope(s.r,int);const dd=String(s.dil||"").trim()?num(s.dil):num(A.dil);const dil=Number.isFinite(dd)&&dd>0?dd:1;const isRef=ref.some(o=>o.i===i);
+      let conc=isRef||!Number.isFinite(R0)||!R0?NaN:100*(R0-K.k)/R0;let flag=null;
+      if(v.length&&!Number.isFinite(R0))flag=`Name a row "Control" (THB without sample) to use its rate as 100%.`;
+      else if(isRef&&Number.isFinite(K.k)&&K.k<=0)flag="The control rate isn't rising: check the readings.";
+      if(v.length&&K.n<2)flag=(flag?flag+" ":"")+"Needs at least 2 time points.";
+      else if(Number.isFinite(K.r2)&&K.n>=3&&K.r2<0.9&&Math.abs(K.k)>1e-4)flag=(flag?flag+" ":"")+`Not linear over time (R² ${fmt(K.r2,2)}); check for a lag or a plateau.`;
+      return{name:s.name,v,m:K.k,cv:NaN,y:K.k,x:K.k,r2:K.r2,conc,dil,flag,bad:false,ref:isRef}});
+    return{stds:[],blank:0,pts:[],fit:null,smp,direct:true,raw:true,kin:true,R0}}
   if(A.method==="raw"){const ref=rawRef(A);const rv=ref.map(o=>mean(repVals(o.s.r))).filter(Number.isFinite);const R0=rv.length?mean(rv):NaN;const mode=A.rawMode||"minus";
     const smp=A.samples.map((s,i)=>{const v=repVals(s.r);const m=mean(v),cv=cvp(v);const dd=String(s.dil||"").trim()?num(s.dil):num(A.dil);const dil=Number.isFinite(dd)&&dd>0?dd:1;const isRef=ref.some(o=>o.i===i);
       let conc=mode==="mean"?m:mode==="minus"?(m-R0):(R0-m);if(mode!=="mean"&&isRef)conc=NaN;let flag=null;
@@ -4377,7 +4390,7 @@ $("#rc-png").addEventListener("click",async()=>{const d=rcData();if(!d||!d.items
 function renderAssay(){try{setTimeout(renderRChart,0)}catch(e){}
   const A=S.assay;if(!A)return;const R=assayCalc(A);const dir=A.method==="direct",raw=A.method==="raw",cur=A.method==="curve";
   $('[data-ck="curve"]').hidden=dir||raw;$('[data-ck="stds"]').hidden=dir||raw;if(S.plateCtx!=="qpcr"){$("#plate-card").hidden=dir;if(!dir)renderPlate()}$("#a-unit2-wrap").hidden=!dir;
-  $("#a-raw-w").hidden=!raw;$("#a-raw").value=A.rawMode||"minus";$("#a-cunit-w").hidden=!cur;$("#a-unit-w").hidden=cur;if(cur&&document.activeElement!==$("#a-cunit"))$("#a-cunit").value=A.cunit||"";$("#a-runit").closest("label").hidden=cur;
+  $("#a-raw-w").hidden=!raw;$("#a-raw").value=A.rawMode||"minus";$("#a-kint-w").hidden=!(raw&&A.rawMode==="kin");if(document.activeElement!==$("#a-kint"))$("#a-kint").value=A.kint||"60";{const K=raw&&A.rawMode==="kin";$$("[data-repadd]").forEach(b=>b.textContent=K?"+ Time point":"+ Measurement");$$("[data-reprm]").forEach(b=>b.textContent=K?"− Time point":"− Measurement")}$("#a-cunit-w").hidden=!cur;$("#a-unit-w").hidden=cur;if(cur&&document.activeElement!==$("#a-cunit"))$("#a-cunit").value=A.cunit||"";$("#a-runit").closest("label").hidden=cur;
   const hasGel=hasGelTool();$(".sendbar #a-send").hidden=!hasGel;$("#a-gelnote").hidden=!hasGel;$("#a-exp").closest("label").hidden=true;
   const wbable=!hasGel&&S.prot&&S.prot.method!=="elisa"&&A.method!=="elisa"&&!isMp(A);$("#a-wb-w").hidden=!wbable;$("#a-wbgo").hidden=!wbable;$("#a-wbnote").hidden=!wbable;
   if(wbable)renderWbPick();
@@ -4393,8 +4406,8 @@ function renderAssay(){try{setTimeout(renderRChart,0)}catch(e){}
   const fl=[];
   R.smp.forEach((s,i)=>{const tr=$(`#ap-${i}`);if(!tr)return;
     tr.className=s.flag?(s.bad?"x":"w"):"";
-    $(`#ap-${i}-m`).textContent=s.v.length?fmt(s.m,3):"";
-    $(`#ap-${i}-c`).textContent=s.ref?((A.rawMode||"minus")==="mean"?fmt(s.m,3):"reference"):s.v.length?(Number.isFinite(s.conc)?(raw?fmt(s.conc,3):fmtC(s.conc*ru()[0])):f?"out":""):"";
+    $(`#ap-${i}-m`).textContent=s.v.length?(R.kin?(Number.isFinite(s.m)?fmt(s.m,4):""):fmt(s.m,3)):"";
+    $(`#ap-${i}-c`).textContent=s.ref?((A.rawMode||"minus")==="mean"?fmt(s.m,3):"reference"):s.v.length?(Number.isFinite(s.conc)?(raw?fmt(s.conc,R.kin?1:3):fmtC(s.conc*ru()[0])):f?"out":""):"";
     if(s.v.length&&s.flag)fl.push(`<span class="${s.bad?"x":"w"}"><b>${esc(s.name||"Row "+(i+1))}:</b> ${esc(s.flag)}</span>`);
     else if(s.v.length&&f&&!Number.isFinite(s.conc))fl.push(`<span class="x"><b>${esc(s.name||"Row "+(i+1))}:</b> outside the curve</span>`)});
   R.stds.forEach((s,i)=>{if(Number.isFinite(s.cv)&&s.cv>10)fl.push(`<span class="w"><b>Standard ${esc(A.stds[i].c)}:</b> replicates differ (CV ${fmt(s.cv,0)}%)</span>`)});
@@ -4409,13 +4422,14 @@ function gelOpts(v){const n=gelsOf(S.exp.id).length;const mx=Math.max(n+1,+v||0)
 function renderAExp(){const sel=$("#a-exp");const xs=expList();let h="";if(S.exp&&!Store.data.experiments[S.exp.id])h+=`<option value="${esc(S.exp.id)}">${esc(S.exp.name)}</option>`;
   h+=xs.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} (${gelsOf(x.id).length} gel${gelsOf(x.id).length===1?"":"s"})</option>`).join("");sel.innerHTML=h;sel.value=S.exp.id}
 function renderAssayRows(){
-  const A=shapeAssay(S.assay);const N=A.reps;const RL=A.method==="direct"?"Reading":"A";const rh=Array.from({length:N},(_,j)=>`<th>${RL}${N>1?" "+(j+1):""}</th>`).join("");
+  const A=shapeAssay(S.assay);const N=A.reps;const RL=A.method==="direct"?"Reading":"A";const KIN=A.method==="raw"&&A.rawMode==="kin",KI=num(A.kint)>0?num(A.kint):60;
+  const rh=Array.from({length:N},(_,j)=>KIN?`<th title="Reading at ${+(j*KI).toFixed(1)} s">${+(j*KI).toFixed(1)} s</th>`:`<th>${RL}${N>1?" "+(j+1):""}</th>`).join("");
   $("#a-dil").value=A.dil;renderAExp();
   $("#a-stds").innerHTML=`<thead><tr><th>${unitLabel()}</th>${rh}<th style="text-align:right">Mean</th><th></th></tr></thead><tbody>`+
     A.stds.map((s,i)=>`<tr data-i="${i}"><td><input class="cc" id="as-${i}-c" data-t="s" data-r="${i}" data-col="0" type="text" inputmode="decimal" value="${esc(s.c)}"></td>`+
       Array.from({length:N},(_,j)=>`<td><input id="as-${i}-${j}" data-t="s" data-r="${i}" data-col="${j+1}" type="text" inputmode="decimal" value="${esc(s.r[j]||"")}"></td>`).join("")+
       `<td class="o" id="as-${i}-m"></td><td><button class="rm" data-rm="${i}" aria-label="Remove standard">×</button></td></tr>`).join("")+`</tbody>`;
-  $("#a-samples").innerHTML=`<thead><tr><th>Sample</th>${rh}<th>Dil.</th><th style="text-align:right">${A.method==="direct"?"Mean":"Mean A"}</th><th style="text-align:right" id="a-rhead">mg/mL</th>${hasGelTool()?"<th>Gel</th><th>Well</th>":""}<th></th></tr></thead><tbody>`+
+  $("#a-samples").innerHTML=`<thead><tr><th>Sample</th>${rh}<th>Dil.</th><th style="text-align:right">${A.method==="direct"?"Mean":KIN?"ΔA/min":"Mean A"}</th><th style="text-align:right" id="a-rhead">mg/mL</th>${hasGelTool()?"<th>Gel</th><th>Well</th>":""}<th></th></tr></thead><tbody>`+
     A.samples.map((s,i)=>`<tr data-i="${i}" id="ap-${i}"><td><input class="nm" id="ap-${i}-n" data-t="p" data-r="${i}" data-col="0" type="text" value="${esc(s.name)}" placeholder="${i+1}"></td>`+
       Array.from({length:N},(_,j)=>`<td><input id="ap-${i}-${j}" data-t="p" data-r="${i}" data-col="${j+1}" type="text" inputmode="decimal" value="${esc(s.r[j]||"")}"></td>`).join("")+
       `<td><input class="dl" id="ap-${i}-d" data-t="p" data-r="${i}" data-col="${N+1}" type="text" inputmode="decimal" value="${esc(s.dil)}" placeholder="${esc(A.dil)}"></td><td class="o" id="ap-${i}-m"></td><td class="o v" id="ap-${i}-c"></td>${hasGelTool()?`<td><select class="gs" id="ap-${i}-g" data-f="gel" data-r="${i}">${gelOpts(s.gel)}</select></td><td><input class="wl" id="ap-${i}-w" data-f="well" data-r="${i}" type="text" inputmode="numeric" value="${esc(s.well||"")}" placeholder="–"></td>`:""}<td><button class="rm" data-rm="${i}" aria-label="Remove sample">×</button></td></tr>`).join("")+`</tbody>`;
@@ -4481,7 +4495,8 @@ $("#a-pull-go").addEventListener("click",()=>{const names=$$("#a-pull-list input
 $("#a-smp-add").addEventListener("click",()=>{const n0=S.assay.samples.length;for(let k=0,K=Math.max(1,Math.min(200,parseInt($("#a-smp-add-n").value)||1));k<K;k++)S.assay.samples.push({name:"",dil:"",r:[]});queueSave("assays");renderAssayRows();renderAssay();const e=$(`#ap-${n0}-n`);e&&e.focus()});
 $$("[data-repadd]").forEach(b=>b.addEventListener("click",()=>{S.assay.reps++;renderAssayRows();renderAssay();queueSave("assays");setStatus(`${S.assay.reps} measurements per row (standards and samples)`)}));
 $$("[data-reprm]").forEach(b=>b.addEventListener("click",()=>{const A=S.assay,k=A.reps-1;if(A.reps<=1)return;const used=[...A.stds,...A.samples].some(o=>String((o.r||[])[k]??"").trim()!=="");if(used){setStatus(`Column A ${A.reps} has values; clear them first`,true);return}A.reps--;[...A.stds,...A.samples].forEach(o=>{if(o.r&&o.r.length>A.reps)o.r.length=A.reps});renderAssayRows();renderAssay();queueSave("assays")}));
-$("#a-raw").addEventListener("input",e=>{S.assay.rawMode=e.target.value;if(e.target.value!=="mean"&&!rawRef(S.assay).length){S.assay.samples.unshift({name:e.target.value==="ctrl"?"Control":"Blank",dil:"",r:[]});renderAssayRows()}renderAssay();queueSave("assays")});
+$("#a-raw").addEventListener("input",e=>{const A=S.assay;A.rawMode=e.target.value;if(e.target.value==="kin"){if(!A.kint)A.kint="60";if((A.reps||2)<3)A.reps=6}if(e.target.value!=="mean"&&!rawRef(A).length){A.samples.unshift({name:e.target.value==="ctrl"||e.target.value==="kin"?"Control":"Blank",dil:"",r:[]})}renderAssayRows();renderAssay();queueSave("assays")});
+$("#a-kint").addEventListener("input",e=>{S.assay.kint=e.target.value.trim();renderAssayRows();renderAssay();queueSave("assays")});
 $("#a-cunit").addEventListener("input",e=>{S.assay.cunit=e.target.value;renderAssayRows();renderAssay();queueSave("assays")});
 $("#a-method").addEventListener("input",e=>{S.assay.method=e.target.value;if(e.target.value==="curve"&&!S.assay.cunit)S.assay.cunit="µM";if(e.target.value==="direct"&&!S.assay.runit)S.assay.runit=S.assay.unit;renderAssayRows();renderAssay();queueSave("assays")});
 $("#a-unit2").addEventListener("input",e=>{S.assay.unit=e.target.value;S.assay.runit=e.target.value;$("#a-runit").value=e.target.value;renderAssay();queueSave("assays")});
