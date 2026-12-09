@@ -4572,7 +4572,7 @@ function pullSources(){const me=S.prot;if(!me)return[];const isH=p=>/homogeni|ly
     .map(o=>{const a=pj(o.p),b=pj(me);o.near=a&&a===b?((pf(o.p)||"")===(pf(me)||"")?2:1):0;o.h=isH(o.p)?1:0;return o})
     .sort((x,y)=>y.near-x.near||y.h-x.h||(y.p.updatedAt||0)-(x.p.updatedAt||0))}
 function renderPull(){const L=pullSources();const sel=$("#a-pull-exp");const keep=sel.value;const FS=S.prot&&fsmpFor(pj(S.prot),pf(S.prot));
-  if(FS&&!L.length){sel.innerHTML=`<option value="__folder">📁 ${esc(fsmpLabel(FS))} · ${FS.names.length} samples</option>`;$("#a-pull-go").disabled=false;renderPullList();return}
+  if(FS){sel.innerHTML=`<option value="__folder">📁 ${esc(fsmpLabel(FS))} · ${FS.names.length} samples</option>`;$("#a-pull-go").disabled=false;renderPullList();return}
   if(!L.length){sel.innerHTML=`<option value="">No experiments with samples yet</option>`;$("#a-pull-list").innerHTML=`<p class="note" style="margin:0">Sample names come from another experiment's <b>Stored</b> list or its protein assay (BCA/Lowry). Add them there first.</p>`;$("#a-pull-info").textContent="";$("#a-pull-go").disabled=true;return}
   const grp=[["Same folder",2],["Same project",1],["Other experiments",0]];
   sel.innerHTML=(FS?`<optgroup label="Folder list"><option value="__folder">📁 ${esc(fsmpLabel(FS))} · ${FS.names.length} sample${FS.names.length>1?"s":""}</option></optgroup>`:"")+grp.map(([t,k])=>{const G=L.filter(o=>o.near===k);return G.length?`<optgroup label="${t}">${G.map(o=>`<option value="${esc(o.p.id)}">${esc(o.p.name||"Untitled")} · ${o.names.length} sample${o.names.length>1?"s":""}</option>`).join("")}</optgroup>`:""}).join("");
