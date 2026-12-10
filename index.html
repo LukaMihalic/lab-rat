@@ -1673,6 +1673,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <div class="tpls" id="img-pick-list"></div>
     </div>
     <p class="note" style="margin:0" id="img-empty">No images yet. Tap <b>+ New</b>, choose membrane or gel, then paste or pick the picture.</p>
+    <div class="row" id="img-grpby" style="gap:8px;align-items:center" hidden><span class="note" style="margin:0">Group by</span><span class="seg" style="grid-template-columns:1fr 1fr;width:auto"><button type="button" data-igb="ab">Antibody</button><button type="button" data-igb="type">Image type</button></span></div>
     <div class="imgsecs" id="img-list"></div>
     <input type="file" id="img-file" accept="image/*" multiple hidden><datalist id="ab-list"></datalist>
   </section>
@@ -6380,14 +6381,19 @@ function imgEmptyText(){if(catOfExp(S.prot||{})==="page")return "No images yet. 
 let assetsNS;async function getAssets(){if(assetsNS!==undefined)return assetsNS;try{assetsNS=window.claude&&typeof window.claude.use==="function"?await window.claude.use("assets"):null}catch(e){assetsNS=null}return assetsNS}
 function imgSrc(im){if(im.asset)return "/_blob/"+im.asset;const d=Store.data.imgdata[im.id];return d?d.data:""}
 const IT_PL={membrane:"Membranes",gel:"Gels",other:"Other images",section:"Sections",region:"Regions",control:"Controls",overview:"Overviews"};
+const abKey=sc=>{const a=String(sc.ab1||"").replace(/\s*\b1\s*:\s*[\d\s.,]+$/,"").replace(/^anti[-\s]*/i,"").trim();return a?"ab:"+a.toLowerCase().replace(/\s+/g," "):null};
+const abLab=sc=>String(sc.ab1||"").replace(/\s*\b1\s*:\s*[\d\s.,]+$/,"").trim();
 function imgGroup(L,isSaved){const box=$("#img-list");const els=[...box.children].filter(e=>e.classList.contains("isec"));if(els.length!==L.length)return;
-  const types=[...new Set(L.map(sc=>sc.type||"other"))];if(types.length<2&&L.length<6)return;
-  const order=Object.keys(IT_L);types.sort((a,b)=>order.indexOf(a)-order.indexOf(b));const st=lsGet("bb.imgGrp",{})||{};
-  types.forEach(t=>{const idx=L.map((sc,i)=>(sc.type||"other")===t?i:-1).filter(i=>i>=0);const n=idx.length,ni=idx.reduce((a,i)=>a+((L[i].images||[]).length),0);
+  const hasAb=L.some(sc=>abKey(sc));$("#img-grpby").hidden=!hasAb||L.length<2;const by=hasAb?lsGet("bb.imgGrpBy","ab"):"type";$$("#img-grpby [data-igb]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.igb===by?"true":"false"));
+  const gk=sc=>by==="ab"?(abKey(sc)||"t:"+(sc.type||"other")):(sc.type||"other");const lab={};L.forEach(sc=>{const k=gk(sc);if(!lab[k])lab[k]=k.startsWith("ab:")?abLab(sc):(IT_PL[sc.type||"other"]||IT_L[sc.type]||"Images")});
+  const types=[...new Set(L.map(gk))];if(by==="type"&&types.length<2&&L.length<6)return;if(by==="ab"&&types.length<2&&L.length<3)return;
+  const order=Object.keys(IT_L);if(by==="type")types.sort((a,b)=>order.indexOf(a)-order.indexOf(b));else types.sort((a,b)=>(a.startsWith("ab:")?0:1)-(b.startsWith("ab:")?0:1));const st=lsGet("bb.imgGrp",{})||{};
+  types.forEach(t=>{const idx=L.map((sc,i)=>gk(sc)===t?i:-1).filter(i=>i>=0);const n=idx.length,ni=idx.reduce((a,i)=>a+((L[i].images||[]).length),0);
     const force=idx.some(i=>!isSaved(L[i])||S.imgTarget===L[i].id);const open=force||(st[t]!==undefined?!!st[t]:L.length<=4);
-    const d=document.createElement("details");d.className="igrp";d.dataset.t=t;d.open=open;d.innerHTML=`<summary><b>${esc(IT_PL[t]||IT_L[t]||"Images")}</b><span class="note">${n} ${n===1?"set":"sets"} · ${ni} image${ni===1?"":"s"}</span></summary><div class="igb"></div>`;
+    const d=document.createElement("details");d.className="igrp";d.dataset.t=t;d.open=open;d.innerHTML=`<summary><b>${t.startsWith("ab:")?"🧪 ":""}${esc(lab[t]||IT_PL[t]||IT_L[t]||"Images")}</b><span class="note">${n} ${n===1?"set":"sets"} · ${ni} image${ni===1?"":"s"}</span></summary><div class="igb"></div>`;
     const gb=d.querySelector(".igb");idx.forEach(i=>gb.appendChild(els[i]));box.appendChild(d)});
   box.querySelectorAll("details.igrp").forEach(d=>d.addEventListener("toggle",()=>{const o=lsGet("bb.imgGrp",{})||{};o[d.dataset.t]=d.open;lsSet("bb.imgGrp",o)}))}
+$("#img-grpby").addEventListener("click",e=>{const b=e.target.closest("[data-igb]");if(!b)return;lsSet("bb.imgGrpBy",b.dataset.igb);renderImages()});
 function secs(){const p=S.prot;if(!Array.isArray(p.imgs))p.imgs=[];return p.imgs}
 function renderImages(){
   if(!S.prot||isTpl())return;const L=secs();$("#img-empty").hidden=!!L.length;$("#img-empty").innerHTML=imgEmptyText();abSuggest();
