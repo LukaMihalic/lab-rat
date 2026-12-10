@@ -4076,16 +4076,17 @@ async function frAddFiles(files){const n=FR.n;if(!n)return;files=[...files].filt
   if(ok){setStatus(`${ok} file${ok>1?"s":""} added to Results`);const c=$("#home-res");c.open=true;renderHome()}}
 // ---------- folder Samples list (inherited by subfolders) ----------
 const fsmpOwn=n=>{const d=ftDoc(n);return d&&Array.isArray(d.samples)&&d.samples.length?d.samples:null};
-function fsmpFor(proj,path){if(!proj)return null;let f=path||"";const top=!f;for(;;){if(!f&&!top)return null;const own=fsmpOwn({p:proj,f:f||null});if(own)return{names:own,p:proj,f:f||null};if(!f)return null;f=f.includes("/")?f.slice(0,f.lastIndexOf("/")):""}}
+function fsmpFor(proj,path){if(!proj)return null;const own=fsmpOwn({p:proj,f:path||null});return own?{names:own,p:proj,f:path||null}:null}
+function fsmpUp(proj,path){let f=path||"";while(f){f=f.includes("/")?f.slice(0,f.lastIndexOf("/")):"";const own=fsmpOwn({p:proj,f:f||null});if(own)return{names:own,p:proj,f:f||null}}return null}
 const fsmpLabel=o=>o.f?showPath(o.f):o.p;
 const fsmpParse=t=>String(t||"").replace(/\r/g,"").split("\n").map(x=>x.split("\t")[0].trim()).filter(Boolean);
 let FSM={n:null,t:0};
 function renderFSmp(n,q){const c=$("#home-smp");const on=!q&&n&&n.p!=null&&n.p!=="__none";c.hidden=!on;if(!on){FSM.n=null;return}FSM.n={p:n.p,f:n.f||null};
-  const own=fsmpOwn(FSM.n),eff=fsmpFor(n.p,n.f||""),inh=!own&&eff;const par=n.f?fsmpFor(n.p,n.f.includes("/")?n.f.slice(0,n.f.lastIndexOf("/")):""):null;
+  const own=fsmpOwn(FSM.n),eff=fsmpFor(n.p,n.f||""),inh=false;const par=null;const upL=!own&&n.f?fsmpUp(n.p,n.f):null;
   const L=eff?eff.names:[];$("#fsmp-n").textContent=L.length?String(L.length):"";
   const ta=$("#fsmp-ta");if(document.activeElement!==ta){ta.value=L.join("\n");ta.readOnly=!!inh}
-  $("#fsmp-hint").innerHTML=inh?`Using the list from <b>📁 ${esc(fsmpLabel(eff))}</b>. Make a separate list if this folder has different samples.`:`One sample per line, in order (paste from Excel works). Experiments in this ${n.f?"folder and its subfolders":"project (not in its folders)"} can add these names with <b>↓ Folder samples</b> (plates, WB Samples, Stored).`;
-  $("#fsmp-own").hidden=!inh;$("#fsmp-go").hidden=!inh;if(inh)$("#fsmp-go").textContent=`Edit in ${fsmpLabel(eff)}`;
+  $("#fsmp-hint").innerHTML=inh?`Using the list from <b>📁 ${esc(fsmpLabel(eff))}</b>. Make a separate list if this folder has different samples.`:`One sample per line, in order (paste from Excel works). Experiments in this ${n.f?"folder":"project"} (not in its subfolders) can add these names with <b>↓ Folder samples</b> (plates, WB Samples, Stored).`;
+  $("#fsmp-own").hidden=!upL;if(upL)$("#fsmp-own").textContent=`Copy the list from ${fsmpLabel(upL)} (${upL.names.length})`;$("#fsmp-go").hidden=!inh;if(inh)$("#fsmp-go").textContent=`Edit in ${fsmpLabel(eff)}`;
   $("#fsmp-up").hidden=!(own&&par);if(own&&par)$("#fsmp-up").textContent=`Use ${fsmpLabel(par)}'s list instead`;
   const S2=protList().filter(p=>pj(p)===n.p&&under(pf(p)||"",n.f||"")).map(p=>({p,names:expSmpNames(p)})).filter(o=>o.names.length);
   const sel=$("#fsmp-src");if(document.activeElement!==sel){sel.innerHTML=S2.length?S2.map(o=>`<option value="${esc(o.p.id)}">${esc(o.p.name||"Untitled")} · ${o.names.length}</option>`).join(""):`<option value="">No experiment with samples yet</option>`}
@@ -4095,7 +4096,7 @@ function fsmpSave(list){if(!FSM.n)return;fdEdit(FSM.n,d=>{if(list&&list.length)d
 $("#fsmp-ta").addEventListener("input",e=>{if(e.target.readOnly)return;clearTimeout(FSM.t);const v=e.target.value;FSM.t=setTimeout(()=>{fsmpSave(fsmpParse(v));$("#fsmp-n").textContent=fsmpParse(v).length||""},600)});
 $("#fsmp-ta").addEventListener("blur",e=>{if(e.target.readOnly)return;clearTimeout(FSM.t);const L=fsmpParse(e.target.value);fsmpSave(L);e.target.value=L.join("\n");$("#fsmp-n").textContent=L.length||""});
 $("#fsmp-take").addEventListener("click",()=>{const p=Store.data.protocols[$("#fsmp-src").value];if(!p)return;const L=expSmpNames(p);const cur=fsmpOwn(FSM.n);if(cur&&cur.length&&!confirm(`Replace the ${cur.length} names in this list with ${L.length} names from "${p.name}"?`))return;fsmpSave(L);renderHome();setStatus(`${L.length} sample names saved to this list`)});
-$("#fsmp-own").addEventListener("click",()=>{const e=fsmpFor(FSM.n.p,FSM.n.f||"");fsmpSave(e?e.names.slice():[]);renderHome();const ta=$("#fsmp-ta");ta.readOnly=false;ta.focus()});
+$("#fsmp-own").addEventListener("click",()=>{const e=fsmpUp(FSM.n.p,FSM.n.f||"");fsmpSave(e?e.names.slice():[]);renderHome();const ta=$("#fsmp-ta");ta.readOnly=false;ta.focus()});
 $("#fsmp-up").addEventListener("click",()=>{if(!confirm("Delete this folder's own list and use the parent's list?"))return;fsmpSave(null);renderHome()});
 $("#fsmp-go").addEventListener("click",()=>{const e=fsmpFor(FSM.n.p,FSM.n.f||"");if(e){setNav({p:e.p,f:e.f});$("#home-smp").open=true}});
 $("#home-smp").addEventListener("toggle",e=>lsSet("bb.fsmpOpen",e.target.open));
