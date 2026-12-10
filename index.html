@@ -2389,8 +2389,10 @@ const Sync={
     this.flushing=true;renderSyncBtn();
     try{
       for(let i=0;i<items.length;i+=200){
-        const rows=items.slice(i,i+200).map(x=>Team.row(x));
-        const {error}=await this.sb.from("docs").upsert(rows,{onConflict:"user_id,kind,id"});if(error)throw error;
+        let rows=items.slice(i,i+200).map(x=>Team.row(x));if(Team.noCol())rows=rows.filter(r=>r.user_id===this.user.id).map(r=>{const c=Object.assign({},r);delete c.project;return c});
+        let {error}=await this.sb.from("docs").upsert(rows,{onConflict:"user_id,kind,id"});
+        if(error&&Team.colErr(error)){lsSet("bb.noProjCol",true);rows=rows.filter(r=>r.user_id===this.user.id).map(r=>{const c=Object.assign({},r);delete c.project;return c});({error}=await this.sb.from("docs").upsert(rows,{onConflict:"user_id,kind,id"}))}
+        if(error)throw error;
       }
       const now=this.pending();items.forEach(x=>{const k=x.kind+"/"+x.id;if(now[k]&&now[k].ms===x.ms)delete now[k]});this.setPending(now);
       this.state="ok";this.lastErr="";lsSet("bb.lastSync",new Date().toISOString());
@@ -2403,9 +2405,8 @@ const Sync={
     try{
       let since=lsGet("bb.lastPull",null),changed=new Set(),maxTs=since;
       for(let page=0;page<50;page++){
-        let q=this.sb.from("docs").select("user_id,project,kind,id,data,deleted,updated_ms,server_ts").order("server_ts",{ascending:true}).limit(1000);
-        if(maxTs)q=q.gt("server_ts",maxTs);
-        const {data,error}=await q;if(error)throw error;
+        const mk=()=>{let q=this.sb.from("docs").select(Team.noCol()?"user_id,kind,id,data,deleted,updated_ms,server_ts":"user_id,project,kind,id,data,deleted,updated_ms,server_ts").order("server_ts",{ascending:true}).limit(1000);if(maxTs)q=q.gt("server_ts",maxTs);return q};
+        let {data,error}=await mk();if(error&&Team.colErr(error)){lsSet("bb.noProjCol",true);({data,error}=await mk())}if(error)throw error;
         (data||[]).forEach(r=>{if(r.user_id&&r.user_id!==this.user.id?Team.ingest(r):Store.applyRemote(r.kind,r.id,r.data,r.deleted,Number(r.updated_ms)))changed.add(r.kind);maxTs=r.server_ts});
         if(!data||data.length<1000)break;
       }
@@ -2652,6 +2653,8 @@ const Share={
 const Team={
   mine:[],err:"",chans:[],busy:false,
   ok(){return Sync.sb&&Sync.user},
+  noCol(){return !!lsGet("bb.noProjCol",false)},
+  colErr(e){return /column .*project.* does not exist|project.*schema cache|Could not find the 'project' column/i.test((e&&(e.message||e.details))||"")},
   me(){return String((Sync.user&&Sync.user.email)||"").toLowerCase()},
   withMe(){return lsGet("bb.team",[])||[]},
   key(m){return `${m.project} · ${String(m.owner_email||"shared").split("@")[0]}`},
@@ -2678,7 +2681,7 @@ const Team={
     const d=Object.assign({},r.data,{__owner:r.user_id,__proj:r.project,__role:m.role});const k=this.key(m);if(r.kind==="protocols")d.group=k;if(r.kind==="folders")d.project=k;
     if(cur&&cur.__role!==m.role&&(cur.updatedAt||0)>=Number(r.updated_ms)){cur.__role=m.role;return true}
     return Store.applyRemote(r.kind,r.id,d,false,Number(r.updated_ms))},
-  async load(quiet){if(!this.ok())return;try{const {data,error}=await Sync.sb.from("project_members").select("owner,owner_email,project,email,role");if(error)throw error;this.err="";
+  async load(quiet){if(!this.ok())return;try{const {data,error}=await Sync.sb.from("project_members").select("owner,owner_email,project,email,role");if(error)throw error;this.err="";if(this.noCol()){lsSet("bb.noProjCol",false)}
       const me=Sync.user.id,em=this.me();this.mine=(data||[]).filter(r=>r.owner===me);const prev=this.withMe();const W=(data||[]).filter(r=>r.owner!==me&&r.email===em);lsSet("bb.team",W);
       const seen=new Set(lsGet("bb.teamSeen",[])||[]);let ch=false;
       for(const m of W){const k=m.owner+"|"+m.project;const pm=prev.find(x=>x.owner===m.owner&&x.project===m.project);if(!seen.has(k)||(pm&&pm.role!==m.role)){await this.fullPull(m);seen.add(k);ch=true}}
