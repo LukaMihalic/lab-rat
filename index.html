@@ -6000,7 +6000,7 @@ async function invImport(file){try{
   if(!confirm(`Import ${out.length} item${out.length===1?"":"s"}${lab?` into ${lab.name}`:""}?\n\n${nNew} new · ${nUpd} already in the list (updated)${nDup?`\n${nDup} repeated row${nDup===1?"":"s"} (same item, same place) counted together: the amounts are added up`:""}`))return;
   const keepIds=new Set(out.map(x=>x.id));const stale=Object.values(Inv.items).filter(x=>!keepIds.has(x.id));
   let drop=false;if(stale.length)drop=confirm(`${stale.length} item${stale.length===1?" is":"s are"} in Storage but not in this file (e.g. ${stale.slice(0,3).map(x=>x.name).join(", ")}).\n\nOK = remove them, so Storage matches the file exactly.\nCancel = keep them.`);
-  out.forEach(x=>Inv.put(x));if(drop)stale.forEach(x=>{try{Inv.del(x.id)}catch(e){}});Inv.renderList();setStatus(`Imported ${out.length} items (${nNew} new, ${nUpd} updated${drop?`, ${stale.length} removed`:""})`)
+  setStatus(`Importing ${out.length} items…`,true);const okB=await Inv.bulk(out,drop?stale.map(x=>x.id):[]);Inv.renderList();if(okB)setStatus(`Imported ${out.length} items (${nNew} new, ${nUpd} updated${drop?`, ${stale.length} removed`:""})`)
 }catch(e){setStatus("Import failed: "+(e.message||e),true)}}
 function ivTags(s){const out=[],seen=new Set();String(s||"").split(/[,;]+/).map(t=>t.trim().replace(/^#/,"")).filter(Boolean).forEach(t=>{const k=t.toLowerCase();if(!seen.has(k)){seen.add(k);out.push(t)}});return out}
 function ivWhere(x){return [x.room,x.unit,x.place].filter(Boolean).join(" · ")}
@@ -6033,6 +6033,10 @@ const Inv={
   async flush(){if(!this.remote()||!navigator.onLine)return;const pend=lsGet("bb.inv.pend",{});const L=Object.values(pend);if(!L.length)return;
     try{const rows=L.map(x=>({lab_code:x.lab,id:x.id,data:x.body,deleted:!x.body,updated_ms:x.ms,updated_email:this.me()}));const {error}=await Sync.sb.from("inventory").upsert(rows,{onConflict:"lab_code,id"});if(error)throw error;
       const now=lsGet("bb.inv.pend",{});L.forEach(x=>{const k=x.lab+"/"+x.id;if(now[k]&&now[k].ms===x.ms)delete now[k]});lsSet("bb.inv.pend",now)}catch(e){setStatus("Storage not synced yet: "+(e.message||e),true)}},
+  async bulk(puts,dels){const ms=Date.now();const me=this.me();puts.forEach(it=>{it.updatedAt=ms;it.by=me;this.items[it.id]=it});(dels||[]).forEach(id=>delete this.items[id]);this.saveCache();
+    if(!this.remote()||!this.lab)return true;const rows=[...puts.map(x=>({lab_code:this.lab,id:x.id,data:x,deleted:false,updated_ms:ms,updated_email:me})),...(dels||[]).map(id=>({lab_code:this.lab,id,data:null,deleted:true,updated_ms:ms,updated_email:me}))];
+    try{for(let i=0;i<rows.length;i+=200){const {error}=await Sync.sb.from("inventory").upsert(rows.slice(i,i+200),{onConflict:"lab_code,id"});if(error)throw error;setStatus(`Saving storage… ${Math.min(i+200,rows.length)} / ${rows.length}`,true)}return true}
+    catch(e){setStatus("Storage import not saved to the lab: "+(e.message||e)+". Check your connection and import again.",true);return false}},
   put(item){const ms=Date.now();if(item){try{Hist.inv(this.items[item.id],item)}catch(e){console.warn(e)}item.updatedAt=ms;item.by=this.me();this.items[item.id]=item}else return;this.saveCache();this.queue(item.id,item,ms)},
   del(id){delete this.items[id];this.saveCache();this.queue(id,null,Date.now())},
   queue(id,body,ms){if(!this.lab)return;const pend=lsGet("bb.inv.pend",{});pend[this.lab+"/"+id]={lab:this.lab,id,body,ms};lsSet("bb.inv.pend",pend);clearTimeout(this._t);this._t=setTimeout(()=>this.flush(),400)},
