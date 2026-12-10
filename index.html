@@ -4052,6 +4052,7 @@ let FR={n:null};
 function renderFRes(n,q){const c=$("#home-res");if(!c)return;const on=!q&&n&&n.p!=null&&n.p!=="__none";c.hidden=!on;if(!on){FR.n=null;return}FR.n={p:n.p,f:n.f||null};
   const here=ftDoc(n),L=((here&&here.results)||[]).map(x=>({x,sub:""}));
   fdocs().filter(d=>d.project===n.p&&(d.path||"")!==(n.f||"")&&under(d.path||"",n.f||"")).forEach(d=>(d.results||[]).forEach(x=>L.push({x,sub:(d.path||"").slice(n.f?n.f.length+1:0),fp:d.path||""})));
+  if(n.f){let f=n.f;while(f){f=f.includes("/")?f.slice(0,f.lastIndexOf("/")):"";const d=ftDoc({p:n.p,f:f||null});(d&&d.results||[]).forEach(x=>L.push({x,sub:"",up:f?showPath(f):n.p,fp:f}))}}
   const nAll=L.length;$("#fres-n").textContent=nAll?String(nAll):"";$("#fres-ctl").hidden=nAll<2;
   const fF=lsGet("bb.fresF","all"),fS=lsGet("bb.fresSort","new");$$("#fres-ctl [data-frf]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.frf===fF?"true":"false"));if(document.activeElement!==$("#fres-sort"))$("#fres-sort").value=fS;
   if(fF==="res")L.splice(0,L.length,...L.filter(o=>o.x.kind!=="file"));else if(fF==="file")L.splice(0,L.length,...L.filter(o=>o.x.kind==="file"));
@@ -4062,7 +4063,7 @@ function renderFRes(n,q){const c=$("#home-res");if(!c)return;const on=!q&&n&&n.p
   const fa=document.activeElement;if(fa&&$("#fres-list").contains(fa)&&fa.classList.contains("frnote"))return;
   const P=Store.data.protocols;
   let lastH=null;const hdr=o=>{if(fS!=="exp"&&fS!=="src")return "";const k=fS==="exp"?exO(o):srO(o);if(k===lastH)return "";lastH=k;const t=fS==="exp"?(o.x.kind==="file"&&!o.x.exp?"Files":((o.x.exp&&Store.data.protocols[o.x.exp]&&nameParts(Store.data.protocols[o.x.exp]).base)||o.x.expName||"Other")):(o.x.kind==="file"?"Files":String(o.x.src||"Other").split(" ·")[0]);return `<div class="frgh">${esc(t)}</div>`};
-  $("#fres-list").innerHTML=L.length?L.map(o=>hdr(o)+(({x,sub,fp})=>{const own=sub?` data-fp="${esc(fp)}"`:"";const tag=sub?`<span class="frsub" title="${esc(showPath(fp))}">📁 ${esc(showPath(sub))}</span>`:"";
+  $("#fres-list").innerHTML=L.length?L.map(o=>hdr(o)+(({x,sub,fp,up})=>{const own=sub||up!=null?` data-fp="${esc(fp)}"`:"";const tag=up!=null?`<span class="frsub" title="Saved in ${esc(up)}">↑ 📁 ${esc(up)}</span>`:sub?`<span class="frsub" title="${esc(showPath(fp))}">📁 ${esc(showPath(sub))}</span>`:"";
     const ex=x.exp&&P[x.exp]?`<button class="btn sm ghost" type="button" data-fr-go="${esc(x.exp)}" title="Open the experiment">↗ ${esc(P[x.exp].name||x.expName||"Experiment")}</button>`:x.expName?`<span class="note" style="margin:0">${esc(x.expName)}</span>`:"";
     if(x.kind==="file")return `<div class="fri" data-fr="${esc(x.id)}"${own}><div class="frh"><span class="ic">${fIcon(x.name||"")}</span><span class="tx"><b>${esc(x.name||"file")}</b><small>${esc(fSize(x.size||0))} · ${esc(fd(x.at))}</small></span>${tag}<span class="frb"><button class="btn sm" type="button" data-fr-dl title="Download">⬇ Open</button><button class="btn sm ghost" type="button" data-fr-rm title="Delete" aria-label="Delete">×</button></span></div><input class="frnote" type="text" value="${esc(x.note||"")}" placeholder="Note (optional)" aria-label="Note"></div>`;
     const f=v=>Number.isFinite(v)?fmtQ(v):"–";
