@@ -6022,7 +6022,7 @@ const Inv={
       if(this.lab&&!this.labs.some(l=>l.code===this.lab))this.lab=null;if(!this.lab&&this.labs.length)this.lab=this.labs[0].code;lsSet("bb.inv.lab",this.lab);this.loadCache();this.err="";
     }catch(e){this.err=/relation|does not exist|schema cache/i.test(e.message||"")?"setup":(e.message||String(e))}},
   async fetch(){if(!this.remote()||!this.lab||!navigator.onLine)return;this._fetched=Date.now();await this.flush();
-    try{const {data,error}=await Sync.sb.from("inventory").select("id,data,deleted,updated_ms,updated_email,server_ts").eq("lab_code",this.lab).limit(5000);if(error)throw error;
+    try{let data=[];for(let from=0;from<100000;from+=1000){const r=await Sync.sb.from("inventory").select("id,data,deleted,updated_ms,updated_email,server_ts").eq("lab_code",this.lab).not("deleted","is",true).order("id",{ascending:true}).range(from,from+999);if(r.error)throw r.error;data=data.concat(r.data||[]);if(!r.data||r.data.length<1000)break}
       const m={};(data||[]).forEach(r=>{if(!r.deleted&&r.data)m[r.id]=Object.assign({},r.data,{id:r.id,updatedAt:Number(r.updated_ms),by:r.updated_email||r.data.by})});
       const pend=lsGet("bb.inv.pend",{});Object.values(pend).forEach(x=>{if(x.lab!==this.lab)return;if(x.body)m[x.id]=x.body;else delete m[x.id]});
       this.items=m;this.saveCache();
