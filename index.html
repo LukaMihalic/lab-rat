@@ -1228,6 +1228,10 @@ html.oncal #cal-btn{background:var(--accent);border-color:var(--accent);color:va
 ul.todo{list-style:none;margin:6px 0 4px;padding:0}
 ul.todo li{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}
 ul.todo li:last-child{border-bottom:0}
+.rlinkw{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}#r-dil-rl{margin:0;align-self:center}
+.rlink{border:0;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font:600 11.5px var(--sans);border-radius:6px;padding:2px 7px;cursor:pointer;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rlink:hover{background:color-mix(in srgb,var(--accent) 22%,transparent)}.rlink.x{background:transparent;color:var(--muted);padding:2px 4px}.rlink.add{background:transparent;color:var(--muted);font-weight:500;opacity:0;transition:opacity .15s}
+tr:hover .rlink.add,tr:focus-within .rlink.add,#r-dil-rl .rlink.add{opacity:1}
 .lnview{white-space:pre-wrap;overflow-wrap:anywhere;cursor:text;border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:44px;font:14px/1.5 var(--sans);background:var(--surface);color:var(--ink)}
 .note-card .lnview{border:0;padding:4px 0;font-size:15px;background:transparent;min-height:64px}
 .lnview a{color:var(--accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-weight:550}
@@ -1784,6 +1788,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <div class="tpls" id="sol-tpl-list"></div>
     </div>
     <div class="card" id="sol-empty" hidden><p class="note" style="margin:0">No recipes here yet. Tap <b>+ New</b> to start from a common buffer or a blank recipe.</p></div>
+    <div id="r-back-w" hidden><button type="button" class="btn sm ghost" id="r-back"></button></div>
     <div class="card" id="sol-card">
       <div class="row"><h2>Recipe</h2></div>
       <div class="grid2">
@@ -1793,7 +1798,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <div class="row">
         <label class="f" style="flex-direction:row;align-items:center;gap:8px">Make<input id="r-vol" type="text" inputmode="decimal" style="width:90px"></label>
         <select id="r-vunit" style="width:auto"><option>mL</option><option>L</option><option>µL</option></select>
-        <label class="f" style="flex-direction:row;align-items:center;gap:8px">Top up with<input id="r-dil" type="text" placeholder="water" style="width:170px"></label>
+        <label class="f" style="flex-direction:row;align-items:center;gap:8px">Top up with<input id="r-dil" type="text" placeholder="water" style="width:170px"></label><span class="rlinkw" id="r-dil-rl"></span>
       </div>
       <div class="row" id="r-prep-row" style="justify-content:space-between;align-items:center"><label class="chk" style="font-size:14.5px;gap:8px"><input type="checkbox" id="r-prep"> Prepared <span class="note" id="r-prep-d"></span></label><button class="btn sm ghost" id="r-untick" hidden>Clear ticks</button></div>
       <div class="tablewrap"><table class="xl" id="r-table"></table></div>
@@ -5133,7 +5138,7 @@ $("#r-table").addEventListener("change",e=>{const t=e.target.closest(".ctick");i
   const named=S.sol.comps.map((x,k)=>[x,k]).filter(([x])=>(x.name||"").trim());if(t.checked&&named.length&&named.every(([,k])=>en.done.includes(k))&&!en.prepared){en.prepared=today();setStatus("All components added: marked as prepared")}
   queueSave("protocols");fillPrep();renderSolCheck()});
 function fillSol(){
-  const r=S.sol;fillPrep();$("#r-name").value=r.name||"";$("#r-vol").value=r.vol||"";$("#r-vunit").value=r.vunit||"mL";$("#r-notes").value=r.notes||"";$("#r-dil").value=r.diluent||"";
+  const r=S.sol;fillPrep();$("#r-name").value=r.name||"";$("#r-vol").value=r.vol||"";$("#r-vunit").value=r.vunit||"mL";$("#r-notes").value=r.notes||"";$("#r-dil").value=r.diluent||"";try{recBackUI()}catch(e){}$("#r-dil-rl").innerHTML=recLinkHtml(r.diluent,r.dilRec,"dil");
   $("#r-proto").innerHTML=`<option value="">None</option>`+protList().map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");$("#r-proto").value=r.protoId||"";
   $("#sol-del").classList.remove("armed");$("#sol-del").textContent="Delete recipe";
   renderSolRows();renderSolOut();
@@ -5144,7 +5149,7 @@ function renderSolRows(){
     r.comps.map((c,i)=>{const un=c.type==="M"?Object.keys(MUN):c.type==="stock"?SUN:null;
       const unitCell=un?`<select class="un" id="rc-${i}-u" data-k="unit">${un.map(u=>`<option ${u===c.unit?"selected":""}>${u}</option>`).join("")}</select>`:`<span class="note">${({wv:"%",vv:"%",gl:"g/L",mll:"mL/L",mgml:"mg/mL",tab:"mL per tablet"})[c.type]||""}</span>`;
       const ex=c.type==="M"?`<input id="rc-${i}-x" data-k="extra" type="text" inputmode="decimal" value="${esc(c.extra)}" placeholder="g/mol">`:c.type==="stock"?`<input id="rc-${i}-x" data-k="extra" type="text" inputmode="decimal" value="${esc(c.extra)}" placeholder="stock">`:"";
-      const dn=compDone(i);return `<tr data-i="${i}"${dn?' class="ticked"':""}><td><input type="checkbox" class="ctick" data-tick="${i}"${dn?" checked":""} aria-label="Added"></td><td><input class="nm" id="rc-${i}-n" data-k="name" type="text" value="${esc(c.name)}" placeholder="e.g. NaCl"><div class="cloc" id="rc-${i}-loc">${compLocHtml(c.name)}</div></td>
+      const dn=compDone(i);return `<tr data-i="${i}"${dn?' class="ticked"':""}><td><input type="checkbox" class="ctick" data-tick="${i}"${dn?" checked":""} aria-label="Added"></td><td><input class="nm" id="rc-${i}-n" data-k="name" type="text" value="${esc(c.name)}" placeholder="e.g. NaCl"><div class="cloc" id="rc-${i}-loc">${compLocHtml(c.name)}</div><div class="rlinkw" id="rc-${i}-rl">${recLinkHtml(c.name,c.rec,i)}</div></td>
         <td><select class="ty" id="rc-${i}-t" data-k="type">${Object.entries(CT).map(([k,l])=>`<option value="${k}" ${k===c.type?"selected":""}>${l}</option>`).join("")}</select></td>
         <td><input id="rc-${i}-v" data-k="val" type="text" inputmode="decimal" value="${esc(c.val)}"></td><td>${unitCell}</td><td>${ex}</td>
         <td class="o amt" id="rc-${i}-a"></td><td><button class="rm" data-rm="${i}" aria-label="Remove component">×</button></td></tr>`}).join("")+`</tbody>`;
@@ -5168,11 +5173,11 @@ function renderSolOut(){
   $("#r-out").innerHTML=V>0?(full?`Just mix the components: together they already make <b>${vl}</b>, so no ${esc(r.diluent||"water")} is needed.`:`${solLiq(r,V).solid?"Dissolve in about 80% of the volume":"Mix"}, then top up with ${esc(r.diluent||"water")} to <b>${vl}</b>.${liq>0&&rest>0?` <span class="muted">Liquids above add up to ${fmtAmt(liq,"mL")}, so that's about ${fmtAmt(rest,"mL")} of ${esc(r.diluent||"water")}.</span>`:""}`)+`${probs.length?`<div style="color:var(--bad);margin-top:4px">Can't be made like this: ${probs.join("; ")}.</div>`:""}${liq>V&&!(pctV>100)?`<div style="color:var(--bad);margin-top:4px">The liquid components add up to more than the final volume (${fmtAmt(liq,"mL")} of ${vl}). Check the values.</div>`:""}`:"Enter the volume to make.";
   S._solText=[`${r.name} (${vl})`,...lines,full?"":`${r.diluent?r.diluent[0].toUpperCase()+r.diluent.slice(1):"Water"} to ${vl}${liq>0&&rest>0?` (about ${fmtAmt(rest,"mL")})`:""}`,r.notes?`Note: ${r.notes}`:""].filter(Boolean).join("\n");
 }
-$("#r-table").addEventListener("input",e=>{const tr=e.target.closest("tr[data-i]"),k=e.target.dataset.k;if(!tr||!k)return;const c=S.sol.comps[+tr.dataset.i];c[k]=e.target.value;if(k==="name"){const l=$(`#rc-${tr.dataset.i}-loc`);if(l)l.innerHTML=compLocHtml(c.name)}
+$("#r-table").addEventListener("input",e=>{const tr=e.target.closest("tr[data-i]"),k=e.target.dataset.k;if(!tr||!k)return;const c=S.sol.comps[+tr.dataset.i];c[k]=e.target.value;if(k==="name"){const l=$(`#rc-${tr.dataset.i}-loc`);if(l)l.innerHTML=compLocHtml(c.name);const rl=$(`#rc-${tr.dataset.i}-rl`);if(rl)rl.innerHTML=recLinkHtml(c.name,c.rec,+tr.dataset.i)}
   if(k==="type"){c.unit=c.type==="M"?"mM":c.type==="stock"?"×":"";c.extra="";renderSolRows()}renderSolOut();queueSave("solutions")});
 $("#r-table").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;S.sol.comps.splice(+b.dataset.rm,1);renderSolRows();renderSolOut();queueSave("solutions")});
 $("#r-add").addEventListener("click",()=>{const n0=S.sol.comps.length;for(let k=0,K=Math.max(1,Math.min(200,parseInt($("#r-add-n").value)||1));k<K;k++)S.sol.comps.push(c_("","M","","mM",""));renderSolRows();renderSolOut();queueSave("solutions");const e=$(`#rc-${n0}-n`);e&&e.focus()});
-[["#r-name","name"],["#r-vol","vol"],["#r-vunit","vunit"],["#r-notes","notes"],["#r-dil","diluent"],["#r-proto","protoId"]].forEach(([sel,k])=>$(sel).addEventListener("input",e=>{S.sol[k]=k==="protoId"?(e.target.value||null):e.target.value;renderSolOut();queueSave("solutions");if(k==="name"||k==="protoId")setTimeout(renderSolSelect,760)}));
+[["#r-name","name"],["#r-vol","vol"],["#r-vunit","vunit"],["#r-notes","notes"],["#r-dil","diluent"],["#r-proto","protoId"]].forEach(([sel,k])=>$(sel).addEventListener("input",e=>{S.sol[k]=k==="protoId"?(e.target.value||null):e.target.value;if(k==="diluent")$("#r-dil-rl").innerHTML=recLinkHtml(S.sol.diluent,S.sol.dilRec,"dil");renderSolOut();queueSave("solutions");if(k==="name"||k==="protoId")setTimeout(renderSolSelect,760)}));
 $("#sol-select").addEventListener("change",e=>{const r=Store.data.solutions[e.target.value];if(r){flushSol();S.sol=clone(r);fillSol();renderSolCheck();renderSolLib()}});
 $("#sol-new").addEventListener("click",()=>{flushSol();S.sol=newSol(null,null);S.sol.name="New recipe";Store.save("solutions",S.sol);solAddCur();renderSolSelect();const n=$("#r-name");n.focus();n.select();setStatus("New recipe: give it a name and add components")});
 $("#sol-tpl-cancel").addEventListener("click",()=>{$("#sol-tpl").hidden=true});
@@ -5870,6 +5875,23 @@ function compLocHtml(name){const L=storageFor(name);if(!L.length)return "";const
   const where=ivWhere(x)||"no place set";
   const st=x.stock==="empty"?`<span class="stk empty">Empty</span>`:x.stock==="low"?`<span class="stk low">Low</span>`:"";
   return `<button type="button" class="clocb" data-loc="${esc(x.id)}" title="Where it is in Storage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>${esc(where)}</span>${st}${L.length>1?`<span class="more">+${L.length-1}</span>`:""}</button>`}
+const recCore=n=>String(n||"").toLowerCase().replace(/\([^)]*\)/g," ").replace(/[^\p{L}\p{N}%.]+/gu," ").replace(/\s+/g," ").trim();
+function recFind(name,link){const cur=S.sol&&S.sol.id;if(link==="none")return null;if(link&&Store.data.solutions[link])return Store.data.solutions[link];
+  const c=recCore(name);if(c.length<3||/^(water|ddh2o|dh2o|h2o|milli q|mq water)$/.test(c))return null;const fam=recCore(S.sol&&S.sol.name).split(" ")[0]||"";
+  const L=Object.values(Store.data.solutions).filter(r=>r&&r.id!==cur&&r.name).map(r=>{const rc=recCore(r.name);let sc=0;if(rc===c)sc=100;else if((" "+rc+" ").includes(" "+c+" "))sc=50-Math.min(40,rc.length-c.length)/2;if(sc&&fam&&rc.split(" ")[0]===fam)sc+=20;return{r,sc}}).filter(o=>o.sc>0).sort((a,b)=>b.sc-a.sc);
+  return L.length?L[0].r:null}
+function recLinkHtml(name,link,i){const r=recFind(name,link);const auto=!link;return r?`<button type="button" class="rlink" data-rlink="${esc(r.id)}" title="Open this recipe${auto?" (matched by name)":""}">⚗︎ ${esc(r.name)} ↗</button><button type="button" class="rlink x" data-rpick="${i}" title="Link a different recipe, or none">✎</button>`:(String(name||"").trim().length>2?`<button type="button" class="rlink add" data-rpick="${i}" title="Link the recipe for this component">+ link recipe</button>`:"")}
+function recPick(anchor,i){const cur=S.sol;if(!cur)return;const L=Object.values(Store.data.solutions).filter(r=>r&&r.id!==cur.id&&r.name).sort((a,b)=>a.name.localeCompare(b.name));
+  document.querySelectorAll(".lnpick").forEach(x=>x.remove());const P=document.createElement("div");P.className="lnpick";P.innerHTML=`<b style="font-size:13px">Recipe for this component</b><input type="search" placeholder="Search recipes"><div class="lnres"></div>`;document.body.appendChild(P);
+  const rr=anchor.getBoundingClientRect();P.style.top=Math.max(8,Math.min(rr.bottom+6,innerHeight-380))+"px";P.style.left=Math.max(10,Math.min(rr.left,innerWidth-P.offsetWidth-10))+"px";
+  const inp=P.querySelector("input"),res=P.querySelector(".lnres");const set=v=>{if(i==="dil"){if(v)cur.dilRec=v;else delete cur.dilRec}else{const c=cur.comps[+i];if(!c)return;if(v)c.rec=v;else delete c.rec}queueSave("solutions");fillSol()};
+  const draw=()=>{const q=inp.value.trim().toLowerCase();res.innerHTML=`<button type="button" data-v="">↺ <span>Automatic (match by name)</span></button><button type="button" data-v="none">✕ <span>No recipe</span></button>`+L.filter(r=>!q||r.name.toLowerCase().includes(q)).slice(0,60).map(r=>`<button type="button" data-v="${esc(r.id)}">⚗︎ <span>${esc(r.name)}</span></button>`).join("")};
+  const close=()=>{P.remove();document.removeEventListener("mousedown",out,true)};const out=e=>{if(!P.contains(e.target))close()};setTimeout(()=>document.addEventListener("mousedown",out,true),0);
+  res.addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;close();set(b.dataset.v)});inp.addEventListener("input",draw);inp.addEventListener("keydown",e=>{if(e.key==="Escape")close()});draw();inp.focus()}
+function recBackUI(){const w=$("#r-back-w");if(!w)return;const st=S.solBack||[];const top=st.length?Store.data.solutions[st[st.length-1]]:null;w.hidden=!top||!S.sol||top.id===S.sol.id;if(top)$("#r-back").textContent=`← Back to ${top.name}`}
+$("#r-back").addEventListener("click",()=>{const st=S.solBack||[];const id=st.pop();const r=Store.data.solutions[id];if(!r){recBackUI();return}flushSol();S.sol=clone(r);const sel=$("#sol-select");if(sel)sel.value=r.id;fillSol();renderSolLib();try{renderSolCheck()}catch(er){}});
+document.addEventListener("click",e=>{const a=e.target.closest("#tab-sol [data-rlink]");if(a){const r=Store.data.solutions[a.dataset.rlink];if(!r)return;S.solBack=(S.solBack||[]).concat(S.sol?[S.sol.id]:[]).slice(-10);flushSol();S.sol=clone(r);const sel=$("#sol-select");if(sel)sel.value=r.id;fillSol();renderSolLib();try{renderSolCheck()}catch(er){}window.scrollTo({top:0,behavior:"smooth"});setStatus(`Opened ${r.name}`);return}
+  const pk=e.target.closest("#tab-sol [data-rpick]");if(pk)recPick(pk,pk.dataset.rpick)});
 function refreshCompLocs(){if(!S.sol||!$("#r-table"))return;S.sol.comps.forEach((c,i)=>{const l=$(`#rc-${i}-loc`);if(l)l.innerHTML=compLocHtml(c.name)})}
 const IV_TYPES=["Antibody – primary","Antibody – secondary","Chemical","Buffer / solution","Enzyme","Kit","Primer / oligo","Standard / ladder","Cell culture","Consumable","Other"];
 function invExportModel(){const all=Object.values(Inv.items||{}).filter(x=>!x.onlyOrder);const ids=new Set(Inv.shown||[]);const filtered=ids.size&&ids.size<all.length;
