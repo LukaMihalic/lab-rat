@@ -4076,7 +4076,7 @@ async function frAddFiles(files){const n=FR.n;if(!n)return;files=[...files].filt
   if(ok){setStatus(`${ok} file${ok>1?"s":""} added to Results`);const c=$("#home-res");c.open=true;renderHome()}}
 // ---------- folder Samples list (inherited by subfolders) ----------
 const fsmpOwn=n=>{const d=ftDoc(n);return d&&Array.isArray(d.samples)&&d.samples.length?d.samples:null};
-function fsmpFor(proj,path){if(!proj)return null;let f=path||"";for(;;){const own=fsmpOwn({p:proj,f:f||null});if(own)return{names:own,p:proj,f:f||null};if(!f)return null;f=f.includes("/")?f.slice(0,f.lastIndexOf("/")):""}}
+function fsmpFor(proj,path){if(!proj)return null;let f=path||"";const top=!f;for(;;){if(!f&&!top)return null;const own=fsmpOwn({p:proj,f:f||null});if(own)return{names:own,p:proj,f:f||null};if(!f)return null;f=f.includes("/")?f.slice(0,f.lastIndexOf("/")):""}}
 const fsmpLabel=o=>o.f?showPath(o.f):o.p;
 const fsmpParse=t=>String(t||"").replace(/\r/g,"").split("\n").map(x=>x.split("\t")[0].trim()).filter(Boolean);
 let FSM={n:null,t:0};
@@ -4084,7 +4084,7 @@ function renderFSmp(n,q){const c=$("#home-smp");const on=!q&&n&&n.p!=null&&n.p!=
   const own=fsmpOwn(FSM.n),eff=fsmpFor(n.p,n.f||""),inh=!own&&eff;const par=n.f?fsmpFor(n.p,n.f.includes("/")?n.f.slice(0,n.f.lastIndexOf("/")):""):null;
   const L=eff?eff.names:[];$("#fsmp-n").textContent=L.length?String(L.length):"";
   const ta=$("#fsmp-ta");if(document.activeElement!==ta){ta.value=L.join("\n");ta.readOnly=!!inh}
-  $("#fsmp-hint").innerHTML=inh?`Using the list from <b>📁 ${esc(fsmpLabel(eff))}</b>. Make a separate list if this folder has different samples.`:`One sample per line, in order (paste from Excel works). Experiments in this ${n.f?"folder":"project"}${n.f?"":" and all its folders"} can add these names with <b>↓ Folder samples</b> (plates, WB Samples, Stored).`;
+  $("#fsmp-hint").innerHTML=inh?`Using the list from <b>📁 ${esc(fsmpLabel(eff))}</b>. Make a separate list if this folder has different samples.`:`One sample per line, in order (paste from Excel works). Experiments in this ${n.f?"folder and its subfolders":"project (not in its folders)"} can add these names with <b>↓ Folder samples</b> (plates, WB Samples, Stored).`;
   $("#fsmp-own").hidden=!inh;$("#fsmp-go").hidden=!inh;if(inh)$("#fsmp-go").textContent=`Edit in ${fsmpLabel(eff)}`;
   $("#fsmp-up").hidden=!(own&&par);if(own&&par)$("#fsmp-up").textContent=`Use ${fsmpLabel(par)}'s list instead`;
   const S2=protList().filter(p=>pj(p)===n.p&&under(pf(p)||"",n.f||"")).map(p=>({p,names:expSmpNames(p)})).filter(o=>o.names.length);
