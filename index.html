@@ -384,6 +384,7 @@ table.xl tr.dup input.wl,table.xl tr.dup select.gs{border-color:var(--bad)}
 .fri input.frnote{font-size:13px;padding:6px 8px}
 .fri .frsvg{max-width:520px;background:#fff;border-radius:8px}.fri .frsvg svg{width:100%;height:auto;display:block}
 .fri table{font-size:12.5px;border-collapse:collapse;width:auto;min-width:280px}.fri td,.fri th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:right}.fri td:first-child,.fri th:first-child{text-align:left}
+.frgh{font:700 11.5px var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:8px 2px 0}.frgh:first-child{margin-top:0}
 .fri .frsub{font-size:11.5px;color:var(--muted);background:var(--surface-2);border-radius:6px;padding:1px 6px}
 #fsmp-ta[readonly]{background:var(--surface-2);color:var(--muted);cursor:default}
 #home-res.drag{outline:2px dashed var(--accent);outline-offset:2px}
@@ -1081,7 +1082,14 @@ header.top .brand{min-width:0;overflow:hidden}
 .shbtn.shon{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
 .shchip{cursor:pointer;border:0;background:var(--accent-soft);color:var(--accent);font:600 12px var(--sans);border-radius:999px;padding:5px 10px}
 .shcard{display:flex;flex-direction:column;gap:10px}
-.shcard .shlink{display:flex;gap:8px}.shcard .shlink input{flex:1;min-width:0;font:13px var(--mono)}
+.shcard .tmbox{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface-2)}
+.tmrow{display:flex;gap:6px;align-items:center}.tmrow .tmem{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px}.tmrow input{flex:1;min-width:0}.tmrow select{width:auto}
+.tmsep{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:4px 0}.tmsep::before,.tmsep::after{content:"";flex:1;border-top:1px solid var(--line)}
+.tmbadge{font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:4px 10px;background:var(--surface)}
+body.roview :is(#tab-prot,#tab-smp,#tab-gel,#tab-img,#tab-quant,#tab-assay,#tab-stor,#tab-hist,#tab-qset,#tab-qres) :is(input,textarea,select,[contenteditable],.btn:not(.ro-ok),button[data-a],button[data-rm]){pointer-events:none}
+body.roview :is(#tab-prot,#tab-smp,#tab-gel,#tab-img,#tab-quant,#tab-assay,#tab-stor,#tab-hist,#tab-qset,#tab-qres) :is(input,textarea,select){opacity:.8}
+.robadge{font:600 11px var(--sans);color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:2px 8px;margin-right:6px}
+.shlink{display:flex;gap:8px}.shcard .shlink input{flex:1;min-width:0;font:13px var(--mono)}
 #shview{position:fixed;inset:0;z-index:190;background:var(--bg);overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
 #shview[hidden]{display:none}
 #shview .shv-in{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
@@ -1332,6 +1340,8 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
     <details class="card fres" id="home-res" hidden><summary><span>Results <small id="fres-n"></small></span></summary>
       <div class="note" style="margin:0" id="fres-hint">Results saved from experiments in this folder, and your own files (Excel, PDF, Prism, images…). In an experiment use <b>📁 Save to results</b> under a chart.</div>
       <div class="row" style="gap:8px"><label class="btn sm" style="cursor:pointer">+ Add files<input id="fres-file" type="file" multiple hidden></label><span class="note" style="margin:0">or drop files here</span></div>
+      <div class="row" id="fres-ctl" style="gap:8px;justify-content:space-between" hidden><span class="seg" style="grid-template-columns:repeat(3,auto);width:auto"><button type="button" data-frf="all">All</button><button type="button" data-frf="res">Saved results</button><button type="button" data-frf="file">Files</button></span>
+        <label class="f" style="flex-direction:row;align-items:center;gap:6px;margin:0">Sort<select id="fres-sort" style="width:auto"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Name A–Z</option><option value="exp">By experiment</option><option value="src">By method</option></select></label></div>
       <div id="fres-list" class="freslist"></div>
     </details>
   </section>
@@ -2316,7 +2326,7 @@ const Store={
     this.data[kind][body.id]=body;this.saveLocal();Sync.push(kind,body.id,body,body.updatedAt);setStatus("Saved");
     return Promise.resolve();
   },
-  remove(kind,id){delete this.data[kind][id];this.saveLocal();Sync.push(kind,id,null,Date.now());return Promise.resolve()},
+  remove(kind,id){const cur=this.data[kind][id];delete this.data[kind][id];this.saveLocal();Sync.push(kind,id,null,Date.now(),cur&&cur.__owner?{o:cur.__owner,p:cur.__proj}:null);return Promise.resolve()},
   applyRemote(kind,id,body,deleted,ms){
     if(!KINDS.includes(kind))return false;const cur=this.data[kind][id];
     if(deleted){if(cur&&(cur.updatedAt||0)>ms)return false;if(!cur)return false;delete this.data[kind][id];return true}
@@ -2343,7 +2353,9 @@ const Sync={
   },
   pending(){return lsGet("bb.pending",{})},
   setPending(p){lsSet("bb.pending",p)},
-  push(kind,id,body,ms){try{Share.touched(kind)}catch(e){}if(!this.cfgOk())return;const p=this.pending();p[kind+"/"+id]={kind,id,body,ms};this.setPending(p);this.schedule()},
+  push(kind,id,body,ms,own){try{Share.touched(kind)}catch(e){}if(!this.cfgOk())return;try{if(body)Team.decorate(kind,body)}catch(e){}
+    if(body&&body.__role==="view"){setStatus("View only: this project is shared with you to read, changes aren't sent",true);return}
+    const p=this.pending();p[kind+"/"+id]={kind,id,body,ms,own:own||(body&&body.__owner?{o:body.__owner,p:body.__proj}:null)};this.setPending(p);this.schedule()},
   schedule(){clearTimeout(this._t);this._t=setTimeout(()=>this.flush(),800)},
   async start(){
     renderSyncBtn();
@@ -2359,9 +2371,10 @@ const Sync={
     window.addEventListener("offline",()=>renderSyncBtn());
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&this.user){this.flush();this.pull()}});
     setInterval(()=>{if(this.user&&document.visibilityState==="visible")this.pull()},60000);
+    setInterval(()=>{if(this.user&&document.visibilityState==="visible")try{Team.load(true)}catch(e){}},300000);
     renderSyncBtn();
   },
-  async onLogin(){setTimeout(()=>{try{Share.load()}catch(e){}},1500);
+  async onLogin(){setTimeout(()=>{try{Share.load()}catch(e){}},1500);setTimeout(()=>{try{Team.load()}catch(e){}},900);
     const owner=lsGet("bb.syncOwner",null);
     if(owner!==this.user.id){ // first sign-in on this device for this account: upload what is here, then fetch everything
       lsSet("bb.lastPull",null);lsSet("bb.syncOwner",this.user.id);this.setPending({});
@@ -2376,7 +2389,7 @@ const Sync={
     this.flushing=true;renderSyncBtn();
     try{
       for(let i=0;i<items.length;i+=200){
-        const rows=items.slice(i,i+200).map(x=>({user_id:this.user.id,kind:x.kind,id:x.id,data:x.body,deleted:!x.body,updated_ms:x.ms}));
+        const rows=items.slice(i,i+200).map(x=>Team.row(x));
         const {error}=await this.sb.from("docs").upsert(rows,{onConflict:"user_id,kind,id"});if(error)throw error;
       }
       const now=this.pending();items.forEach(x=>{const k=x.kind+"/"+x.id;if(now[k]&&now[k].ms===x.ms)delete now[k]});this.setPending(now);
@@ -2390,10 +2403,10 @@ const Sync={
     try{
       let since=lsGet("bb.lastPull",null),changed=new Set(),maxTs=since;
       for(let page=0;page<50;page++){
-        let q=this.sb.from("docs").select("kind,id,data,deleted,updated_ms,server_ts").order("server_ts",{ascending:true}).limit(1000);
+        let q=this.sb.from("docs").select("user_id,project,kind,id,data,deleted,updated_ms,server_ts").order("server_ts",{ascending:true}).limit(1000);
         if(maxTs)q=q.gt("server_ts",maxTs);
         const {data,error}=await q;if(error)throw error;
-        (data||[]).forEach(r=>{if(Store.applyRemote(r.kind,r.id,r.data,r.deleted,Number(r.updated_ms)))changed.add(r.kind);maxTs=r.server_ts});
+        (data||[]).forEach(r=>{if(r.user_id&&r.user_id!==this.user.id?Team.ingest(r):Store.applyRemote(r.kind,r.id,r.data,r.deleted,Number(r.updated_ms)))changed.add(r.kind);maxTs=r.server_ts});
         if(!data||data.length<1000)break;
       }
       if(maxTs)lsSet("bb.lastPull",maxTs);
@@ -2411,8 +2424,9 @@ const Sync={
       if(Store.applyRemote(r.kind,r.id,r.data,r.deleted,Number(r.updated_ms))){Store.saveLocal();onData(r.kind,false)}
       if(r.server_ts){const lp=lsGet("bb.lastPull",null);if(!lp||r.server_ts>lp)lsSet("bb.lastPull",r.server_ts)}
     }).subscribe();
+    try{Team.live()}catch(e){}
   },
-  stopLive(){try{this.chan&&this.sb.removeChannel(this.chan)}catch(e){}this.chan=null},
+  stopLive(){try{this.chan&&this.sb.removeChannel(this.chan)}catch(e){}this.chan=null;try{(Team.chans||[]).forEach(c=>this.sb.removeChannel(c))}catch(e){}Team.chans=[]},
   async signIn(email,pw){const {error}=await this.sb.auth.signInWithPassword({email,password:pw});return error},
   async signUp(email,pw){const {data,error}=await this.sb.auth.signUp({email,password:pw});return error||(!data.session?{message:"Account created. Check your email to confirm it, then sign in."}:null)},
   async resetPw(email){const {error}=await this.sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});return error},
@@ -2616,23 +2630,91 @@ const Share={
     try{if(this.ok()){const {error}=await Sync.sb.from("project_shares").delete().eq("token",sh.token);if(error)throw error}
       delete c[project];lsSet("bb.shares",c);if(!quiet)setStatus("Sharing stopped. The old link no longer works");this.close();renderHome()}
     catch(e){if(!quiet)setStatus(e.message||String(e),true)}},
-  async rename(oldP,newP){const c=this.cache();const sh=c[oldP];if(!sh)return;delete c[oldP];c[newP]=sh;lsSet("bb.shares",c);
+  async rename(oldP,newP){try{if(this.ok()&&Team.mine.some(m=>m.project===oldP)){Sync.sb.from("project_members").update({project:newP}).eq("owner",Sync.user.id).eq("project",oldP).then(()=>{Team.backfill(newP);Team.load(true)})}}catch(e){}const c=this.cache();const sh=c[oldP];if(!sh)return;delete c[oldP];c[newP]=sh;lsSet("bb.shares",c);
     try{if(this.ok())await Sync.sb.from("project_shares").update({project:newP}).eq("token",sh.token)}catch(e){}setTimeout(()=>this.publish(newP,true),1500)},
   cur:null,
-  open(project){this.cur=project;this.renderPanel();const el=$("#home-share");el.hidden=false;el.scrollIntoView({block:"nearest",behavior:"smooth"})},
+  open(project){this.cur=project;try{Team.load(true)}catch(e){}this.renderPanel();const el=$("#home-share");el.hidden=false;el.scrollIntoView({block:"nearest",behavior:"smooth"})},
   close(){this.cur=null;const el=$("#home-share");if(el){el.hidden=true;el.innerHTML=""}},
   renderPanel(){const el=$("#home-share");if(!el||!this.cur)return;const p=this.cur;const sh=this.cache()[p];
     const hd=`<div class="row" style="justify-content:space-between"><b>Share “${esc(p)}”</b><button class="btn sm ghost" data-sh="x">Close</button></div>`;
     if(!this.ok()){el.innerHTML=hd+`<p class="note" style="margin:0">Sign in first (Settings → Account). Sharing needs an account so the link keeps updating.</p>`;return}
-    if(this.err==="setup"&&!sh){el.innerHTML=hd+`<p class="note" style="margin:0">Sharing isn't set up in the database yet. Run <b>supabase-share.sql</b> once in Supabase → SQL Editor.</p>`;return}
-    if(!sh){el.innerHTML=hd+`<p class="note" style="margin:0;color:var(--ink)">Make a read-only link to this project, e.g. for your mentor. Whoever opens it sees the experiments, steps, samples, gels, results and images, but can't change anything. They don't need an account.</p>
+    const tp=Team.panel(p);
+    if(this.err==="setup"&&!sh){el.innerHTML=hd+tp+`<p class="note" style="margin:0">Sharing isn't set up in the database yet. Run <b>supabase-share.sql</b> once in Supabase → SQL Editor.</p>`;return}
+    if(!sh){el.innerHTML=hd+tp+`<p class="note" style="margin:0;color:var(--ink)">Make a read-only link to this project, e.g. for your mentor. Whoever opens it sees the experiments, steps, samples, gels, results and images, but can't change anything. They don't need an account.</p>
       <p class="note" style="margin:0">The link updates by itself when you change something. You can stop sharing any time, and then the link stops working.</p>
       <div class="row"><button class="btn primary" data-sh="go"${this.busy?" disabled":""}>${this.busy?"Making the link…":"Create link"}</button></div>`;return}
     const L=this.link(sh.token);const up=sh.updated?new Date(sh.updated).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
-    el.innerHTML=hd+`<p class="note" style="margin:0;color:var(--ink)">Anyone with this link can view the project (read only):</p>
+    el.innerHTML=hd+tp+`<p class="note" style="margin:0;color:var(--ink)">Anyone with this link can view the project (read only):</p>
       <div class="shlink"><input type="text" readonly value="${esc(L)}" aria-label="Share link"><button class="btn primary sm" data-sh="copy">Copy</button></div>
       <div class="row" style="justify-content:space-between;align-items:center"><span class="note">Updates by itself${up?` · last ${esc(up)}`:""}</span><div class="row"><button class="btn sm ghost" data-sh="view">Preview</button><button class="btn sm ghost" data-sh="now">Update now</button><button class="btn sm ghost danger" data-sh="stop">Stop sharing</button></div></div>`},
 };
+/* ---------- working on a project together (supabase-team.sql) ---------- */
+const Team={
+  mine:[],err:"",chans:[],busy:false,
+  ok(){return Sync.sb&&Sync.user},
+  me(){return String((Sync.user&&Sync.user.email)||"").toLowerCase()},
+  withMe(){return lsGet("bb.team",[])||[]},
+  key(m){return `${m.project} · ${String(m.owner_email||"shared").split("@")[0]}`},
+  byKey(k){return this.withMe().find(m=>this.key(m)===k)||null},
+  find(o,p){return this.withMe().find(m=>m.owner===o&&m.project===p)||null},
+  isShared(k){return !!this.byKey(k)},
+  projOf(kind,b){if(!b)return null;if(kind==="protocols")return b.group||null;if(kind==="folders")return b.project||null;
+    if(kind==="assays"){const p=Store.data.protocols[b.protoId];return p?(p.__owner?p.__proj:p.group)||null:null}
+    if(kind==="imgdata"){const p=this.imgProt(b.id);return p?(p.__owner?p.__proj:p.group)||null:null}return null},
+  imgProt(iid){return Object.values(Store.data.protocols).find(p=>(p.imgs||[]).some(sc=>(sc.images||[]).some(im=>im.id===iid||im.data===iid||im.key===iid)))||null},
+  decorate(kind,b){if(b.__owner)return;let src=null;
+    if(kind==="protocols")src=this.byKey(b.group);else if(kind==="folders")src=this.byKey(b.project);
+    else if(kind==="assays"){const p=Store.data.protocols[b.protoId];if(p&&p.__owner)src={owner:p.__owner,project:p.__proj,role:p.__role}}
+    else if(kind==="imgdata"){const p=this.imgProt(b.id);if(p&&p.__owner)src={owner:p.__owner,project:p.__proj,role:p.__role}}
+    if(src){b.__owner=src.owner;b.__proj=src.project;b.__role=src.role}},
+  row(x){const me=Sync.user.id;const own=x.own||(x.body&&x.body.__owner?{o:x.body.__owner,p:x.body.__proj}:null);
+    if(own&&own.o!==me){let d=null;if(x.body){d=JSON.parse(JSON.stringify(x.body));const m=this.find(own.o,own.p);const k=m?this.key(m):null;
+        if(x.kind==="protocols"&&d.group===k)d.group=own.p;if(x.kind==="folders"&&d.project===k)d.project=own.p;delete d.__owner;delete d.__proj;delete d.__role}
+      return{user_id:own.o,project:own.p,kind:x.kind,id:x.id,data:d,deleted:!x.body,updated_ms:x.ms}}
+    return{user_id:me,project:this.projOf(x.kind,x.body),kind:x.kind,id:x.id,data:x.body,deleted:!x.body,updated_ms:x.ms}},
+  ingest(r){const m=r.project?this.find(r.user_id,r.project):null;const cur=Store.data[r.kind]&&Store.data[r.kind][r.id];
+    if(!m){if(cur&&cur.__owner===r.user_id)return Store.applyRemote(r.kind,r.id,null,true,Number(r.updated_ms)+1);return false}
+    if(r.deleted||!r.data)return Store.applyRemote(r.kind,r.id,null,true,Number(r.updated_ms));
+    const d=Object.assign({},r.data,{__owner:r.user_id,__proj:r.project,__role:m.role});const k=this.key(m);if(r.kind==="protocols")d.group=k;if(r.kind==="folders")d.project=k;
+    if(cur&&cur.__role!==m.role&&(cur.updatedAt||0)>=Number(r.updated_ms)){cur.__role=m.role;return true}
+    return Store.applyRemote(r.kind,r.id,d,false,Number(r.updated_ms))},
+  async load(quiet){if(!this.ok())return;try{const {data,error}=await Sync.sb.from("project_members").select("owner,owner_email,project,email,role");if(error)throw error;this.err="";
+      const me=Sync.user.id,em=this.me();this.mine=(data||[]).filter(r=>r.owner===me);const prev=this.withMe();const W=(data||[]).filter(r=>r.owner!==me&&r.email===em);lsSet("bb.team",W);
+      const seen=new Set(lsGet("bb.teamSeen",[])||[]);let ch=false;
+      for(const m of W){const k=m.owner+"|"+m.project;const pm=prev.find(x=>x.owner===m.owner&&x.project===m.project);if(!seen.has(k)||(pm&&pm.role!==m.role)){await this.fullPull(m);seen.add(k);ch=true}}
+      KINDS.forEach(kd=>Object.values(Store.data[kd]).forEach(d=>{if(d&&d.__owner&&!W.some(m=>m.owner===d.__owner&&m.project===d.__proj)){delete Store.data[kd][d.id];ch=true}}));
+      [...seen].forEach(k=>{if(!W.some(m=>m.owner+"|"+m.project===k))seen.delete(k)});lsSet("bb.teamSeen",[...seen]);
+      if(ch){Store.saveLocal();KINDS.forEach(kd=>onData(kd,false))}
+      if(!quiet||ch){this.live();if(S.tab==="home")renderHome();Share.renderPanel()}}
+    catch(e){this.err=/relation|does not exist|schema cache|lr_role/i.test(e.message||"")?"setup":(e.message||String(e));Share.renderPanel()}},
+  async fullPull(m){for(let from=0;from<50000;from+=1000){const {data,error}=await Sync.sb.from("docs").select("user_id,project,kind,id,data,deleted,updated_ms,server_ts").eq("user_id",m.owner).eq("project",m.project).range(from,from+999);if(error)throw error;(data||[]).forEach(r=>this.ingest(r));if(!data||data.length<1000)break}},
+  live(){if(!this.ok())return;(this.chans||[]).forEach(c=>{try{Sync.sb.removeChannel(c)}catch(e){}});this.chans=[];
+    [...new Set(this.withMe().map(m=>m.owner))].forEach(o=>{this.chans.push(Sync.sb.channel("team-"+o).on("postgres_changes",{event:"*",schema:"public",table:"docs",filter:`user_id=eq.${o}`},pl=>{const r=pl.new;if(!r||!r.kind)return;if(this.ingest(r)){Store.saveLocal();onData(r.kind,false)}}).subscribe())})},
+  ownDocs(project){const P=Object.values(Store.data.protocols).filter(p=>!p.__owner&&p.group===project);const ids=new Set(P.map(p=>p.id));
+    const out=[];P.forEach(p=>out.push(["protocols",p]));Object.values(Store.data.folders).filter(d=>!d.__owner&&d.project===project).forEach(d=>out.push(["folders",d]));
+    Object.values(Store.data.assays).filter(a=>ids.has(a.protoId)).forEach(a=>out.push(["assays",a]));
+    const iids=new Set();P.forEach(p=>(p.imgs||[]).forEach(sc=>(sc.images||[]).forEach(im=>{iids.add(im.id);if(im.key)iids.add(im.key)})));Object.values(Store.data.imgdata).filter(d=>iids.has(d.id)).forEach(d=>out.push(["imgdata",d]));return out},
+  backfill(project){this.ownDocs(project).forEach(([k,d])=>Sync.push(k,d.id,d,d.updatedAt||Date.now()))},
+  async add(project,email,role){email=String(email||"").trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){setStatus("Type a valid e-mail address",true);return}
+    if(email===this.me()){setStatus("That's your own e-mail",true);return}this.busy=true;Share.renderPanel();
+    try{const {error}=await Sync.sb.from("project_members").upsert({project,email,role,owner_email:Sync.user.email||null},{onConflict:"owner,project,email"});if(error)throw error;
+      this.backfill(project);await Sync.flush();await this.load(true);setStatus(`${email} can now ${role==="edit"?"view and edit":"view"} “${project}”. They see it after signing in to Lab Rat with that e-mail`)}
+    catch(e){setStatus(/relation|does not exist|schema cache/i.test(e.message||"")?"Working together isn't set up in the database yet (run supabase-team.sql once)":(e.message||String(e)),true)}
+    this.busy=false;Share.renderPanel()},
+  async setRole(project,email,role){try{const {error}=await Sync.sb.from("project_members").update({role}).eq("owner",Sync.user.id).eq("project",project).eq("email",email);if(error)throw error;await this.load(true);setStatus(role==="edit"?"Can edit now":"View only now")}catch(e){setStatus(e.message||String(e),true)}Share.renderPanel()},
+  async remove(project,email){if(!confirm(`Stop sharing “${project}” with ${email}?`))return;try{const {error}=await Sync.sb.from("project_members").delete().eq("owner",Sync.user.id).eq("project",project).eq("email",email);if(error)throw error;await this.load(true);setStatus("Removed")}catch(e){setStatus(e.message||String(e),true)}Share.renderPanel()},
+  async leave(k){const m=this.byKey(k);if(!m||!confirm(`Leave “${m.project}” shared by ${m.owner_email||"a colleague"}? It disappears from your Lab Rat; nothing is deleted for them.`))return;
+    try{const {error}=await Sync.sb.from("project_members").delete().eq("owner",m.owner).eq("project",m.project).eq("email",this.me());if(error)throw error;setNav({p:null,f:null});await this.load()}catch(e){setStatus(e.message||String(e),true)}},
+  panel(project){const L=this.mine.filter(m=>m.project===project);
+    if(this.err==="setup")return `<div class="tmbox"><b>People</b><p class="note" style="margin:0">To work on this project together, run <b>supabase-team.sql</b> once in Supabase → SQL Editor.</p></div>`;
+    return `<div class="tmbox"><b>People</b><p class="note" style="margin:0">Invite colleagues who have a Lab Rat account. They see this project in their own Lab Rat. <b>Can edit</b>: they can change it and add experiments. <b>Can view</b>: read only.</p>
+      ${L.map(m=>`<div class="tmrow"><span class="tmem">${esc(m.email)}</span><select data-tm-role="${esc(m.email)}" aria-label="Role"><option value="view"${m.role==="view"?" selected":""}>Can view</option><option value="edit"${m.role==="edit"?" selected":""}>Can edit</option></select><button class="btn sm ghost" data-tm-rm="${esc(m.email)}" aria-label="Remove">×</button></div>`).join("")}
+      <div class="tmrow"><input type="email" id="tm-email" placeholder="colleague@mef.hr" autocomplete="off"><select id="tm-role" aria-label="Role"><option value="edit">Can edit</option><option value="view">Can view</option></select><button class="btn sm primary" data-tm-add${this.busy?" disabled":""}>${this.busy?"Adding…":"Add"}</button></div></div>
+      <div class="tmsep"><span>or a link, no account needed</span></div>`}
+};
+document.addEventListener("click",e=>{const b=e.target.closest("#home-share [data-tm-add],#home-share [data-tm-rm]");if(!b||!Share.cur)return;if(b.hasAttribute("data-tm-add"))Team.add(Share.cur,$("#tm-email").value,$("#tm-role").value);else Team.remove(Share.cur,b.dataset.tmRm)});
+document.addEventListener("change",e=>{const s=e.target.closest("#home-share [data-tm-role]");if(s&&Share.cur)Team.setRole(Share.cur,s.dataset.tmRole,s.value)});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="tm-email"&&Share.cur){e.preventDefault();Team.add(Share.cur,e.target.value,$("#tm-role").value)}});
 document.addEventListener("click",async e=>{const b=e.target.closest("#home-share [data-sh]");if(!b)return;const a=b.dataset.sh,p=Share.cur;
   if(a==="x")Share.close();
   else if(a==="go")Share.start(p);
@@ -3646,6 +3728,7 @@ function renderHome(){
   // actions
   let acts="";
   if(!q){if(n.p==null)acts="";
+    else if(n.f==null&&n.p!=="__none"&&typeof Team!=="undefined"&&Team.isShared(n.p)){const m=Team.byKey(n.p);acts=`<span class="tmbadge" title="Shared with you by ${esc(m.owner_email||"")}">👥 ${esc(m.owner_email||"Shared")} · ${m.role==="edit"?"you can edit":"view only"}</span>${m.role==="edit"?`<button class="btn sm" data-act="newfolder">+ Folder</button>`:""}<button class="btn sm ghost" data-act="leave">Leave</button>`}
     else if(n.f==null&&n.p!=="__none")acts=`${typeof Share!=="undefined"?(Share.isShared(n.p)?`<button class="btn sm shbtn shon" data-act="share" title="Shared with a link">👁 Shared</button>`:`<button class="btn sm ghost shbtn" data-act="share" title="Share this project">🔗 Share</button>`):""}<button class="btn sm" data-act="newfolder">+ Folder</button><button class="btn sm ghost" data-act="add">Add<span class="wide"> experiments</span></button><span class="mwrap"><button class="btn sm ghost more" data-menu aria-label="More">⋯</button><div class="menu" hidden><button data-act="xlsx">Export to Excel</button><button data-act="color">Folder color</button><button data-act="renproj">Rename project</button><button class="danger" data-act="rmproj">Remove project</button></div></span>`;
     else if(n.f!=null)acts=`<button class="btn sm" data-act="newfolder">+ Folder</button><button class="btn sm ghost" data-act="add">Add<span class="wide"> experiments</span></button><span class="mwrap"><button class="btn sm ghost more" data-menu aria-label="More">⋯</button><div class="menu" hidden><button data-act="xlsx">Export to Excel</button><button data-act="color">Folder color</button><button data-act="renfolder">Rename folder</button><button class="danger" data-act="rmfolder">Remove folder</button></div></span>`}
   $("#home-acts").innerHTML=acts;$("#home-bar").hidden=!q&&n.p==null;
@@ -3731,6 +3814,7 @@ $("#home-color").addEventListener("click",e=>{const b=e.target.closest("[data-co
   renderHome();setStatus(c?"Folder color changed":"Folder color reset")});
 $("#home-acts").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,n=hNav();
   if(a==="share"){if(typeof Share!=="undefined")Share.open(n.p);return}
+  if(a==="leave"){if(typeof Team!=="undefined")Team.leave(n.p);return}
   if(a==="xlsx"){exportProjectXlsx(n.p,n.f||null);return}
   if(a==="color"){const k=n.p+"\u0001"+(n.f||"");S.colorOpen=S.colorOpen===k?null:k;renderHome();return}
   if(a==="rmfolder"){if(!b.classList.contains("armed")){b.classList.add("armed");b.textContent="Tap again: contents move up one level";setTimeout(()=>{b.classList.remove("armed");b.textContent="Remove folder"},4000);return}
@@ -3850,7 +3934,7 @@ function tabsFade(scroll){const el=$("#pbar-tabs");if(!el)return;const upd=()=>{
   if(scroll){const a=el.querySelector('[aria-selected="true"]');if(a&&el.scrollWidth>el.clientWidth){const x=a.offsetLeft-(el.clientWidth-a.offsetWidth)/2;el.scrollLeft=Math.max(0,x)}}requestAnimationFrame(upd)}
 $("#pbar-tabs").addEventListener("scroll",()=>tabsFade(false),{passive:true});window.addEventListener("resize",()=>tabsFade(false));
 function renderPbar(){
-  if(!S.prot)return;$("#pbar-name").innerHTML=(isTpl()?`<span class="tag">Protocol</span>`:outcomeTag(S.prot))+micon(catOfExp(S.prot),1)+(()=>{const N=nameParts(S.prot);return `<span class="pnm"><span>${esc(N.base)}</span>${N.date&&!isTpl()?`<small class="pdate">${esc(N.date)}</small>`:""}</span>`})();$("#p-back").textContent=isTpl()?"‹ Protocols":"‹ Experiments";
+  if(!S.prot)return;document.body.classList.toggle("roview",S.prot.__role==="view");$("#pbar-name").innerHTML=(S.prot.__role==="view"?`<span class="robadge" title="Shared with you to read">👁 View only</span>`:"")+(isTpl()?`<span class="tag">Protocol</span>`:outcomeTag(S.prot))+micon(catOfExp(S.prot),1)+(()=>{const N=nameParts(S.prot);return `<span class="pnm"><span>${esc(N.base)}</span>${N.date&&!isTpl()?`<small class="pdate">${esc(N.date)}</small>`:""}</span>`})();$("#p-back").textContent=isTpl()?"‹ Protocols":"‹ Experiments";
   $("#pbar-tabs").innerHTML=protTabs().map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}" title="${esc(l)}">${TICON[k]||""}<span>${esc(TSHORT[l]||l)}</span></button>`).join("");tabsFade(true);
 }
 $("#pbar-tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)showTab(b.dataset.tab)});
@@ -3950,18 +4034,23 @@ let FR={n:null};
 function renderFRes(n,q){const c=$("#home-res");if(!c)return;const on=!q&&n&&n.p!=null&&n.p!=="__none";c.hidden=!on;if(!on){FR.n=null;return}FR.n={p:n.p,f:n.f||null};
   const here=ftDoc(n),L=((here&&here.results)||[]).map(x=>({x,sub:""}));
   fdocs().filter(d=>d.project===n.p&&(d.path||"")!==(n.f||"")&&under(d.path||"",n.f||"")).forEach(d=>(d.results||[]).forEach(x=>L.push({x,sub:(d.path||"").slice(n.f?n.f.length+1:0),fp:d.path||""})));
-  L.sort((a,b)=>(b.x.at||0)-(a.x.at||0));$("#fres-n").textContent=L.length?String(L.length):"";
+  const nAll=L.length;$("#fres-n").textContent=nAll?String(nAll):"";$("#fres-ctl").hidden=nAll<2;
+  const fF=lsGet("bb.fresF","all"),fS=lsGet("bb.fresSort","new");$$("#fres-ctl [data-frf]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.frf===fF?"true":"false"));if(document.activeElement!==$("#fres-sort"))$("#fres-sort").value=fS;
+  if(fF==="res")L.splice(0,L.length,...L.filter(o=>o.x.kind!=="file"));else if(fF==="file")L.splice(0,L.length,...L.filter(o=>o.x.kind==="file"));
+  const nmO=o=>String(o.x.kind==="file"?o.x.name:o.x.title||"").toLowerCase(),exO=o=>String((o.x.exp&&Store.data.protocols[o.x.exp]&&Store.data.protocols[o.x.exp].name)||o.x.expName||(o.x.kind==="file"?"\uffff":"")).toLowerCase(),srO=o=>o.x.kind==="file"?"\uffff":String(o.x.src||"").split(" ·")[0].toLowerCase();
+  const byT=(a,b)=>(b.x.at||0)-(a.x.at||0);L.sort(fS==="old"?(a,b)=>-byT(a,b):fS==="name"?(a,b)=>nmO(a).localeCompare(nmO(b))||byT(a,b):fS==="exp"?(a,b)=>exO(a).localeCompare(exO(b))||byT(a,b):fS==="src"?(a,b)=>srO(a).localeCompare(srO(b))||byT(a,b):byT);
   if(!c.dataset.init){c.dataset.init=1;if(L.length&&lsGet("bb.fresOpen",true))c.open=true}
   const fd=t=>{try{return new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}};
   const fa=document.activeElement;if(fa&&$("#fres-list").contains(fa)&&fa.classList.contains("frnote"))return;
   const P=Store.data.protocols;
-  $("#fres-list").innerHTML=L.length?L.map(({x,sub,fp})=>{const own=sub?` data-fp="${esc(fp)}"`:"";const tag=sub?`<span class="frsub" title="${esc(showPath(fp))}">📁 ${esc(showPath(sub))}</span>`:"";
+  let lastH=null;const hdr=o=>{if(fS!=="exp"&&fS!=="src")return "";const k=fS==="exp"?exO(o):srO(o);if(k===lastH)return "";lastH=k;const t=fS==="exp"?(o.x.kind==="file"&&!o.x.exp?"Files":((o.x.exp&&Store.data.protocols[o.x.exp]&&nameParts(Store.data.protocols[o.x.exp]).base)||o.x.expName||"Other")):(o.x.kind==="file"?"Files":String(o.x.src||"Other").split(" ·")[0]);return `<div class="frgh">${esc(t)}</div>`};
+  $("#fres-list").innerHTML=L.length?L.map(o=>hdr(o)+(({x,sub,fp})=>{const own=sub?` data-fp="${esc(fp)}"`:"";const tag=sub?`<span class="frsub" title="${esc(showPath(fp))}">📁 ${esc(showPath(sub))}</span>`:"";
     const ex=x.exp&&P[x.exp]?`<button class="btn sm ghost" type="button" data-fr-go="${esc(x.exp)}" title="Open the experiment">↗ ${esc(P[x.exp].name||x.expName||"Experiment")}</button>`:x.expName?`<span class="note" style="margin:0">${esc(x.expName)}</span>`:"";
     if(x.kind==="file")return `<div class="fri" data-fr="${esc(x.id)}"${own}><div class="frh"><span class="ic">${fIcon(x.name||"")}</span><span class="tx"><b>${esc(x.name||"file")}</b><small>${esc(fSize(x.size||0))} · ${esc(fd(x.at))}</small></span>${tag}<span class="frb"><button class="btn sm" type="button" data-fr-dl title="Download">⬇ Open</button><button class="btn sm ghost" type="button" data-fr-rm title="Delete" aria-label="Delete">×</button></span></div><input class="frnote" type="text" value="${esc(x.note||"")}" placeholder="Note (optional)" aria-label="Note"></div>`;
     const f=v=>Number.isFinite(v)?fmtQ(v):"–";
     return `<div class="fri" data-fr="${esc(x.id)}"${own}><div class="frh"><span class="ic">📊</span><span class="tx"><b>${esc(x.title||"Result")}</b><small>${esc(x.src||"")}${x.sub?" · "+esc(x.sub):""} · ${esc(fd(x.at))}</small></span>${tag}<span class="frb">${ex}${x.svg?`<button class="btn sm" type="button" data-fr-png title="Download the chart">⬇ PNG</button>`:""}<button class="btn sm" type="button" data-fr-gp title="Copy the table (tab separated) for GraphPad or Excel">Copy</button><button class="btn sm ghost" type="button" data-fr-rm title="Delete" aria-label="Delete">×</button></span></div>
       <details><summary class="note" style="margin:0;cursor:pointer">Table and chart</summary><div class="tablewrap"><table><thead><tr><th>${x.by==="sample"?"Sample":"Group"}</th><th>n</th><th>Mean</th><th>SD</th><th>SEM</th></tr></thead><tbody>${(x.rows||[]).map(r=>`<tr><td>${esc(r.g)}</td><td>${r.n}</td><td><b>${f(r.m)}</b></td><td>${f(r.sd)}</td><td>${f(r.sem)}</td></tr>`).join("")}</tbody></table></div>${x.unit?`<div class="note" style="margin:0">Unit: ${esc(x.unit)}</div>`:""}${x.svg?`<div class="frsvg">${x.svg}</div>`:""}</details>
-      <input class="frnote" type="text" value="${esc(x.note||"")}" placeholder="Note / conclusion (optional)" aria-label="Note"></div>`}).join(""):`<p class="note" style="margin:0">Nothing saved here yet.</p>`}
+      <input class="frnote" type="text" value="${esc(x.note||"")}" placeholder="Note / conclusion (optional)" aria-label="Note"></div>`})(o)).join(""):`<p class="note" style="margin:0">${nAll?"Nothing of this kind here.":"Nothing saved here yet."}</p>`}
 function frFind(el){const r=el.closest("[data-fr]");if(!r||!FR.n)return null;const n=r.dataset.fp!=null?{p:FR.n.p,f:r.dataset.fp||null}:FR.n;const d=ftDoc(n);const x=d&&(d.results||[]).find(y=>y.id===r.dataset.fr);return x?{n,x,id:r.dataset.fr}:null}
 async function frAddFiles(files){const n=FR.n;if(!n)return;files=[...files].filter(Boolean);if(!files.length)return;let ok=0;
   for(const f of files){if(f.size>50*1024*1024){setStatus(`${f.name} is bigger than 50 MB`,true);continue}const id=uid();setStatus(`Uploading ${f.name}…`,true);
@@ -4000,6 +4089,8 @@ function namePick(anchor,names,have,onAdd,title){document.querySelectorAll(".lnp
   const close=()=>{P.remove();document.removeEventListener("mousedown",out,true)};const out=e=>{if(!P.contains(e.target))close()};setTimeout(()=>document.addEventListener("mousedown",out,true),0);
   P.addEventListener("change",upd);P.addEventListener("click",e=>{const b=e.target.closest("[data-pall]");if(b){P.querySelectorAll(".pchips input").forEach(i=>i.checked=b.dataset.pall==="1");upd();return}if(e.target.closest("[data-x]")){close();return}
     if(e.target.closest("[data-go]")){const L=[...P.querySelectorAll(".pchips input:checked")].map(i=>i.value);close();if(L.length)onAdd(L)}})}
+$("#fres-ctl").addEventListener("click",e=>{const b=e.target.closest("[data-frf]");if(!b)return;lsSet("bb.fresF",b.dataset.frf);renderHome()});
+$("#fres-sort").addEventListener("change",e=>{lsSet("bb.fresSort",e.target.value);renderHome()});
 $("#fres-file").addEventListener("change",e=>{frAddFiles(e.target.files);e.target.value=""});
 {const c=$("#home-res");["dragenter","dragover"].forEach(t=>c.addEventListener(t,e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files")){e.preventDefault();c.classList.add("drag")}}));["dragleave","drop"].forEach(t=>c.addEventListener(t,()=>c.classList.remove("drag")));c.addEventListener("drop",e=>{if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();frAddFiles(e.dataTransfer.files)}});
   c.addEventListener("toggle",()=>lsSet("bb.fresOpen",c.open))}
