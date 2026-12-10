@@ -1788,9 +1788,8 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <div class="tpls" id="sol-tpl-list"></div>
     </div>
     <div class="card" id="sol-empty" hidden><p class="note" style="margin:0">No recipes here yet. Tap <b>+ New</b> to start from a common buffer or a blank recipe.</p></div>
-    <div id="r-back-w" hidden><button type="button" class="btn sm ghost" id="r-back"></button></div>
     <div class="card" id="sol-card">
-      <div class="row"><h2>Recipe</h2></div>
+      <div class="row"><h2>Recipe</h2><button type="button" class="btn sm ghost" id="r-back" hidden style="margin-left:auto"></button></div>
       <div class="grid2">
         <label class="f">Name<input id="r-name" type="text"></label>
         <label class="f" id="r-proto-w" hidden>Used in experiment<select id="r-proto"></select></label>
@@ -5910,7 +5909,7 @@ function recPick(anchor,i){const cur=S.sol;if(!cur)return;const L=Object.values(
   const draw=()=>{const q=inp.value.trim().toLowerCase();res.innerHTML=`<button type="button" data-v="">↺ <span>Automatic (match by name)</span></button><button type="button" data-v="none">✕ <span>No recipe</span></button>`+L.filter(r=>!q||r.name.toLowerCase().includes(q)).slice(0,60).map(r=>`<button type="button" data-v="${esc(r.id)}">⚗︎ <span>${esc(r.name)}</span></button>`).join("")};
   const close=()=>{P.remove();document.removeEventListener("mousedown",out,true)};const out=e=>{if(!P.contains(e.target))close()};setTimeout(()=>document.addEventListener("mousedown",out,true),0);
   res.addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;close();set(b.dataset.v)});inp.addEventListener("input",draw);inp.addEventListener("keydown",e=>{if(e.key==="Escape")close()});draw();inp.focus()}
-function recBackUI(){const w=$("#r-back-w");if(!w)return;const st=S.solBack||[];const top=st.length?Store.data.solutions[st[st.length-1]]:null;w.hidden=!top||!S.sol||top.id===S.sol.id;if(top)$("#r-back").textContent=`← Back to ${top.name}`}
+function recBackUI(){const w=$("#r-back");if(!w)return;const st=S.solBack||[];const top=st.length?Store.data.solutions[st[st.length-1]]:null;w.hidden=!top||!S.sol||top.id===S.sol.id;if(top)$("#r-back").textContent=`← Back to ${top.name}`}
 $("#r-back").addEventListener("click",()=>{const st=S.solBack||[];const id=st.pop();const r=Store.data.solutions[id];if(!r){recBackUI();return}flushSol();S.sol=clone(r);const sel=$("#sol-select");if(sel)sel.value=r.id;fillSol();renderSolLib();try{renderSolCheck()}catch(er){}});
 document.addEventListener("click",e=>{const a=e.target.closest("#tab-sol [data-rlink]");if(a){const r=Store.data.solutions[a.dataset.rlink];if(!r)return;S.solBack=(S.solBack||[]).concat(S.sol?[S.sol.id]:[]).slice(-10);flushSol();S.sol=clone(r);const sel=$("#sol-select");if(sel)sel.value=r.id;fillSol();renderSolLib();try{renderSolCheck()}catch(er){}window.scrollTo({top:0,behavior:"smooth"});setStatus(`Opened ${r.name}`);return}
   const pk=e.target.closest("#tab-sol [data-rpick]");if(pk)recPick(pk,pk.dataset.rpick)});
