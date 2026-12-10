@@ -2387,6 +2387,7 @@ const Sync={
       KINDS.forEach(k=>Object.values(Store.data[k]).forEach(doc=>{if(k==="solutions"&&untouched(doc))return;this.push(k,doc.id,doc,doc.updatedAt||Date.now())}));
     }
     await this.flush();await this.pull(true);this.live();
+    try{if(typeof Inv!=="undefined"){Inv.loaded=false;Inv._fetched=0;if(S.tab==="inv")Inv.open();else if(S.tab==="sol"||S.tab==="psol")Inv.ensure()}}catch(e){}
   },
   async flush(){
     if(!this.sb||!this.user||!navigator.onLine||this.flushing)return;
