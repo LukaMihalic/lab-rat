@@ -1532,7 +1532,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
       <p class="note" style="margin:0" id="a-gelnote">Pick a <b>Gel</b> and <b>Well</b> for any sample to place it exactly. Samples left on Auto fill the free wells in order.</p>
       <div class="row" style="justify-content:space-between">
         <div class="row"><span class="addn"><input class="nrows" id="a-smp-add-n" type="number" min="1" max="200" value="5" aria-label="How many"><button class="btn sm ghost" id="a-smp-add">Add rows</button></span><button class="btn sm" id="a-pull-btn" type="button" title="Take sample names from another experiment, e.g. the homogenization">↓ Samples from experiment</button><button class="btn sm ghost" data-reprm title="Remove the last measurement column if it is empty">− Measurement</button><button class="btn sm ghost" id="a-rep-add" data-repadd>+ Measurement</button></div>
-        <div class="row" style="gap:6px"><select class="xfmt" id="a-xfmt" style="width:auto" aria-label="Export format"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV</option><option value="pdf">PDF</option><option value="docx">Word (.docx)</option></select><button class="btn sm" id="a-export">Export</button><button class="btn sm ghost danger" id="a-smp-clear">Clear samples</button></div>
+        <div class="row" style="gap:6px"><select class="xfmt" id="a-xfmt" style="width:auto" aria-label="Export format"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV</option><option value="pdf">PDF</option><option value="docx">Word (.docx)</option></select><button class="btn sm" id="a-export">Export</button><button class="btn sm ghost danger" id="a-smp-vals" title="Clear the readings but keep the sample names">Clear values</button><button class="btn sm ghost danger" id="a-smp-clear">Clear samples</button></div>
       </div>
       <textarea class="copyarea" id="a-copyarea" hidden readonly></textarea>
       <p class="note" style="margin:0">Concentration is for the original sample, multiplied by the dilution. Change units under the curve. Leave a row's dilution empty to use the default.</p>
@@ -4842,6 +4842,7 @@ $("#a-cunit").addEventListener("input",e=>{S.assay.cunit=e.target.value;renderAs
 $("#a-method").addEventListener("input",e=>{S.assay.method=e.target.value;if(e.target.value==="curve"&&!S.assay.cunit)S.assay.cunit="µM";if(e.target.value==="direct"&&!S.assay.runit)S.assay.runit=S.assay.unit;renderAssayRows();renderAssay();queueSave("assays")});
 $("#a-unit2").addEventListener("input",e=>{S.assay.unit=e.target.value;S.assay.runit=e.target.value;$("#a-runit").value=e.target.value;renderAssay();queueSave("assays")});
 $("#a-exp").addEventListener("change",e=>{const x=Store.data.experiments[e.target.value];if(x){openExp(clone(x));renderAssayRows();renderAssay()}});
+armDelete("#a-smp-vals","Clear values",()=>{S.assay.samples.forEach(o=>{o.r=[];delete o.ex});renderAssayRows();renderAssay();queueSave("assays");setStatus("Readings cleared, names kept")},"Tap again to clear");
 armDelete("#a-smp-clear","Clear samples",()=>{S.assay.samples=Array.from({length:6},()=>({name:"",dil:"",r:[]}));renderAssayRows();renderAssay();queueSave("assays")});
 $("#a-dil").addEventListener("input",e=>{S.assay.dil=e.target.value;$$("#a-samples input.dl").forEach(i=>i.placeholder=e.target.value);renderAssay();queueSave("assays")});
 [["#a-runit","runit"],["#a-model","model"],["#a-unit","unit"],["#a-blank","blank"],["#a-name","name"],["#a-date","date"],["#a-note","note"]].forEach(([sel,k])=>$(sel).addEventListener("input",e=>{S.assay[k]=e.target.value;if(k==="unit"){S.assay.runit=e.target.value;$("#a-runit").value=e.target.value;renderAssayRows()}if(k==="name")renderAssaySelect();renderAssay();queueSave("assays")}));
@@ -6947,9 +6948,9 @@ $("#c-th").addEventListener("input",()=>{const V={"0.75":[4,1.5],"1.0":[6,2],"1.
 ["#c-th","#c-n"].forEach(id=>$(id).addEventListener("input",()=>lsSet("bb.gelcalc",{th:$("#c-th").value,n:$("#c-n").value})));
 try{const g=lsGet("bb.gelcalc",null);if(g){if(g.th&&$("#c-th").querySelector(`option[value="${g.th}"]`)){$("#c-th").value=g.th;$("#c-th").dispatchEvent(new Event("input"))}if(g.n){$("#c-n").value=g.n;calc()}}}catch(e){}
 /* ---------- utilities ---------- */
-function armDelete(sel,label,fn){const b=$(sel);let t;b.addEventListener("click",()=>{
+function armDelete(sel,label,fn,arm){const b=$(sel);let t;b.addEventListener("click",()=>{
   if(b.classList.contains("armed")){clearTimeout(t);b.classList.remove("armed");b.textContent=label;fn()}
-  else{b.classList.add("armed");b.textContent="Tap again to delete";t=setTimeout(()=>{b.classList.remove("armed");b.textContent=label},4000)}})}
+  else{b.classList.add("armed");b.textContent=arm||"Tap again to delete";t=setTimeout(()=>{b.classList.remove("armed");b.textContent=label},4000)}})}
 
 /* ---------- boot ---------- */
 S.protKind="protocols";S.prot=draftProt();S.exp=draftExp();S.gel=draftGel(S.exp.id);S.assay=draftAssay();
