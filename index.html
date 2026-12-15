@@ -600,6 +600,7 @@ table.xl td.o.amt{color:var(--accent);font-size:14px}
 .pw{container-type:inline-size}
 .pw span{max-width:84%;max-height:84%;overflow:hidden;white-space:normal;overflow-wrap:anywhere;line-height:1.05;text-align:center;text-shadow:0 0 2px rgba(0,0,0,.5);font-size:8px;font-size:var(--fs,20cqw);letter-spacing:-.02em}
 .plate.big{grid-template-columns:22px repeat(var(--c),minmax(60px,1fr));min-width:calc(var(--c) * 66px + 34px)}
+#plate-card:not(.fs) .plate.zoom{grid-template-columns:22px repeat(var(--c),var(--wz));min-width:0;width:max-content;max-width:none}
 .pw.set{border-color:transparent}
 .pw.sel{outline:2.5px solid var(--ink);outline-offset:1px}
 .plate{position:relative;-webkit-touch-callout:none}
@@ -5578,7 +5579,7 @@ function renderPlate(){
   if(!S.assay)return;const P=plate();const [R,C]=PL_FMT[P.fmt]||PL_FMT["96"];$("#pl-fmt").value=P.fmt;
   const ids=plIds();const used=ids.filter(id=>P.w[id]&&(P.w[id].label||P.w[id].color));
   const next=S.plFill?used.find(id=>!P.w[id].filled):null;
-  const g=$("#pl-grid");g.style.setProperty("--c",C);g.style.setProperty("--r",R);g.classList.toggle("big",!!lsGet("bb.plbig",false)&&!S.plFill);$("#pl-big").textContent=lsGet("bb.plbig",false)?"Smaller wells":"Bigger wells";
+  const g=$("#pl-grid");g.style.setProperty("--c",C);g.style.setProperty("--r",R);const z=num(lsGet("bb.plz",0));g.classList.toggle("zoom",z>0);if(z>0)g.style.setProperty("--wz",z+"px");g.classList.toggle("big",!(z>0)&&!!lsGet("bb.plbig",false)&&!S.plFill);$("#pl-big").textContent=z>0?"Normal size":lsGet("bb.plbig",false)?"Smaller wells":"Bigger wells";$("#pl-big").title="Tip: Ctrl + scroll over the plate to zoom the wells";
   const tr=S.plFill&&window.matchMedia("(orientation:portrait)").matches;if(tr){g.style.setProperty("--c",R);g.style.setProperty("--r",C)}
   const cell=(L,c)=>{const id=L+c,w=P.w[id]||{};const set=!!(w.label||w.color);return `<button class="pw${set?" set":""}${S.plSel.has(id)?" sel":""}${S.plCopied&&S.plCopied.has(id)?" copied":""}${w.filled&&set?" filled":""}${id===next?" next":""}" data-w="${id}" title="${id}${w.label?": "+esc(w.label):""}" style="${w.color?`background:${w.color}`:set?"background:var(--muted)":""}"><span style="--fs:${plFs(w.label)}cqw">${plBreak(w.label)}</span></button>`};
   let h=`<span></span>`;
@@ -5690,7 +5691,11 @@ $("#pl-imp-f").addEventListener("change",async e=>{const f=e.target.files[0];e.t
       msg.textContent="";impPlace(impRows(txt),null)}
     else{const txt=await f.text();impPlace(plSplit(txt),null)}}
   catch(err){msg.textContent="Couldn't read that file"+(window.XLSX?"":" (the Excel reader needs internet the first time)")+"."}});
-$("#pl-big").addEventListener("click",()=>{lsSet("bb.plbig",!lsGet("bb.plbig",false));renderPlate()});
+$("#pl-big").addEventListener("click",()=>{if(num(lsGet("bb.plz",0))>0){lsSet("bb.plz",0);lsSet("bb.plbig",false)}else lsSet("bb.plbig",!lsGet("bb.plbig",false));renderPlate()});
+$("#pl-grid").closest(".platebox").addEventListener("wheel",e=>{if(!(e.ctrlKey||e.metaKey)||$("#plate-card").classList.contains("fs"))return;e.preventDefault();const g=$("#pl-grid");const w=g.querySelector(".pw");if(!w)return;
+  const box=g.closest(".platebox");const cur=num(lsGet("bb.plz",0))||w.getBoundingClientRect().width;const nz=Math.round(Math.max(14,Math.min(140,cur*Math.exp(-e.deltaY*(e.deltaMode?0.03:0.0012)))));if(nz===Math.round(cur))return;
+  const r=box.getBoundingClientRect();const fx=(e.clientX-r.left+box.scrollLeft)/Math.max(1,g.offsetWidth);
+  lsSet("bb.plz",nz);g.classList.add("zoom");g.classList.remove("big");g.style.setProperty("--wz",nz+"px");$("#pl-big").textContent="Normal size";box.scrollLeft=fx*g.offsetWidth-(e.clientX-r.left)},{passive:false});
 window.addEventListener("resize",()=>{if(S.plFill)renderPlate()});
 function plSave(){renderPlate();queueSave(S.plateCtx==="qpcr"?"protocols":"assays")}
 let plSuppress=false;
