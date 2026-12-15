@@ -592,7 +592,7 @@ label.chk input{width:auto;margin:0;accent-color:var(--accent)}
 table.xl select.ty{width:6.8rem;padding:7px 4px;border-radius:6px;font-size:13px}
 table.xl select.un{width:4.6rem;padding:7px 4px;border-radius:6px;font-size:13px}
 table.xl td.o.amt{color:var(--accent);font-size:14px}
-.platebox{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.platebox{overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
 .plate{--c:12;display:grid;grid-template-columns:18px repeat(var(--c),minmax(26px,1fr));gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:10px;min-width:calc(var(--c) * 30px + 30px);user-select:none}
 .plate .hd{font:600 11px var(--mono);color:var(--muted);display:grid;place-items:center;background:none;border:0;cursor:pointer;padding:0}
 .plate .hd:hover{color:var(--accent)}
@@ -5579,7 +5579,7 @@ function renderPlate(){
   if(!S.assay)return;const P=plate();const [R,C]=PL_FMT[P.fmt]||PL_FMT["96"];$("#pl-fmt").value=P.fmt;
   const ids=plIds();const used=ids.filter(id=>P.w[id]&&(P.w[id].label||P.w[id].color));
   const next=S.plFill?used.find(id=>!P.w[id].filled):null;
-  const g=$("#pl-grid");g.style.setProperty("--c",C);g.style.setProperty("--r",R);const z=num(lsGet("bb.plz",0));g.classList.toggle("zoom",z>0);if(z>0)g.style.setProperty("--wz",z+"px");g.classList.toggle("big",!(z>0)&&!!lsGet("bb.plbig",false)&&!S.plFill);$("#pl-big").textContent=z>0?"Normal size":lsGet("bb.plbig",false)?"Smaller wells":"Bigger wells";$("#pl-big").title="Tip: Ctrl + scroll over the plate to zoom the wells";
+  const g=$("#pl-grid");g.style.setProperty("--c",C);g.style.setProperty("--r",R);const z=num(lsGet("bb.plz",0));g.classList.toggle("zoom",z>0);if(z>0)g.style.setProperty("--wz",z+"px");g.classList.toggle("big",!(z>0)&&!!lsGet("bb.plbig",false)&&!S.plFill);$("#pl-big").textContent=z>0?"Normal size":lsGet("bb.plbig",false)?"Smaller wells":"Bigger wells";$("#pl-big").title="Tip: Ctrl + scroll (or pinch with two fingers) over the plate to zoom the wells";
   const tr=S.plFill&&window.matchMedia("(orientation:portrait)").matches;if(tr){g.style.setProperty("--c",R);g.style.setProperty("--r",C)}
   const cell=(L,c)=>{const id=L+c,w=P.w[id]||{};const set=!!(w.label||w.color);return `<button class="pw${set?" set":""}${S.plSel.has(id)?" sel":""}${S.plCopied&&S.plCopied.has(id)?" copied":""}${w.filled&&set?" filled":""}${id===next?" next":""}" data-w="${id}" title="${id}${w.label?": "+esc(w.label):""}" style="${w.color?`background:${w.color}`:set?"background:var(--muted)":""}"><span style="--fs:${plFs(w.label)}cqw">${plBreak(w.label)}</span></button>`};
   let h=`<span></span>`;
@@ -5693,9 +5693,13 @@ $("#pl-imp-f").addEventListener("change",async e=>{const f=e.target.files[0];e.t
   catch(err){msg.textContent="Couldn't read that file"+(window.XLSX?"":" (the Excel reader needs internet the first time)")+"."}});
 $("#pl-big").addEventListener("click",()=>{if(num(lsGet("bb.plz",0))>0){lsSet("bb.plz",0);lsSet("bb.plbig",false)}else lsSet("bb.plbig",!lsGet("bb.plbig",false));renderPlate()});
 $("#pl-grid").closest(".platebox").addEventListener("wheel",e=>{if(!(e.ctrlKey||e.metaKey)||$("#plate-card").classList.contains("fs"))return;e.preventDefault();const g=$("#pl-grid");const w=g.querySelector(".pw");if(!w)return;
-  const box=g.closest(".platebox");const cur=num(lsGet("bb.plz",0))||w.getBoundingClientRect().width;const nz=Math.round(Math.max(14,Math.min(140,cur*Math.exp(-e.deltaY*(e.deltaMode?0.03:0.0012)))));if(nz===Math.round(cur))return;
-  const r=box.getBoundingClientRect();const fx=(e.clientX-r.left+box.scrollLeft)/Math.max(1,g.offsetWidth);
-  lsSet("bb.plz",nz);g.classList.add("zoom");g.classList.remove("big");g.style.setProperty("--wz",nz+"px");$("#pl-big").textContent="Normal size";box.scrollLeft=fx*g.offsetWidth-(e.clientX-r.left)},{passive:false});
+  const cur=num(lsGet("bb.plz",0))||w.getBoundingClientRect().width;plZoomTo(cur*Math.exp(-e.deltaY*(e.deltaMode?0.03:0.0012)),e.clientX)},{passive:false});
+function plZoomTo(z,cx){const g=$("#pl-grid"),box=g.closest(".platebox");const nz=Math.round(Math.max(14,Math.min(140,z)));if(nz===num(lsGet("bb.plz",0)))return;const r=box.getBoundingClientRect();const fx=(cx-r.left+box.scrollLeft)/Math.max(1,g.offsetWidth);
+  lsSet("bb.plz",nz);g.classList.add("zoom");g.classList.remove("big");g.style.setProperty("--wz",nz+"px");$("#pl-big").textContent="Normal size";box.scrollLeft=fx*g.offsetWidth-(cx-r.left)}
+(function plPinch(){const box=$("#pl-grid").closest(".platebox");let p=null,raf=0;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);const mid=t=>(t[0].clientX+t[1].clientX)/2;
+  box.addEventListener("touchstart",e=>{if(e.touches.length!==2||$("#plate-card").classList.contains("fs"))return;const w=$("#pl-grid .pw");if(!w)return;p={d0:dist(e.touches),z0:num(lsGet("bb.plz",0))||w.getBoundingClientRect().width};plSuppress=true},{passive:true});
+  box.addEventListener("touchmove",e=>{if(!p||e.touches.length!==2)return;e.preventDefault();const z=p.z0*dist(e.touches)/p.d0,cx=mid(e.touches);cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>plZoomTo(z,cx))},{passive:false});
+  const done=e=>{if(p&&e.touches.length<2){p=null;setTimeout(()=>plSuppress=false,250)}};box.addEventListener("touchend",done);box.addEventListener("touchcancel",done)})();
 window.addEventListener("resize",()=>{if(S.plFill)renderPlate()});
 function plSave(){renderPlate();queueSave(S.plateCtx==="qpcr"?"protocols":"assays")}
 let plSuppress=false;
