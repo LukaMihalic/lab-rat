@@ -1464,7 +1464,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
     <div class="card collapsible" data-ck="plate" id="plate-card">
       <div class="row chead" style="justify-content:space-between"><h2>Plate layout</h2></div>
       <div class="row" style="justify-content:space-between">
-        <label class="f" style="flex-direction:row;align-items:center;gap:8px">Plate<select id="pl-fmt" style="width:auto"><option value="96">96 wells</option><option value="48">48 wells</option><option value="24">24 wells</option><option value="12">12 wells</option></select></label>
+        <label class="f" style="flex-direction:row;align-items:center;gap:8px">Plate<select id="pl-fmt" style="width:auto"><option value="384">384 wells</option><option value="96">96 wells</option><option value="48">48 wells</option><option value="24">24 wells</option><option value="12">12 wells</option></select></label>
         <div class="row"><button class="btn sm ghost" id="pl-big">Bigger wells</button><button class="btn sm" id="pl-names" type="button" title="Put sample names into the selected wells (or the empty wells from A1)">↓ Sample names</button><button class="btn sm ghost" id="pl-auto">Fill from tables</button><button class="btn sm ghost danger" id="pl-clear">Clear plate</button></div>
       </div>
       <div class="row" id="pl-sync"><button class="btn sm" id="pl-totab">Plate → sample tables</button><button class="btn sm primary" id="pl-read">Paste plate reading</button></div>
@@ -5548,7 +5548,7 @@ $("#a-export").addEventListener("click",()=>{const A=S.assay,R=assayCalc(A),N=A.
 $("#hist-export").addEventListener("click",()=>{if(S.rec)exportRecord(S.rec,$("#hist-fmt").value)});
 
 /* ================= PLATE LAYOUT ================= */
-const PL_FMT={"96":[8,12],"48":[6,8],"24":[4,6],"12":[3,4]};
+const PL_FMT={"384":[16,24],"96":[8,12],"48":[6,8],"24":[4,6],"12":[3,4]};
 const PL_COL=["#2F6FD8","#D6452F","#2E9C5A","#8A4BD1","#E08A1E","#1C9AA8","#D1498E","#6B7280"];
 function plate(){const A=S.plateCtx==="qpcr"?Q():S.assay;if(!A.plate||typeof A.plate!=="object")A.plate={fmt:"96",w:{}};if(!A.plate.w)A.plate.w={};return A.plate}
 function plIds(){const [R,C]=PL_FMT[plate().fmt]||PL_FMT["96"];const ids=[];for(let r=0;r<R;r++)for(let c=1;c<=C;c++)ids.push(String.fromCharCode(65+r)+c);return ids}
