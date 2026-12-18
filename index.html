@@ -1606,7 +1606,7 @@ ul.todo li small{flex:none;color:var(--muted);font-size:11px}
     <details class="card" id="prot-params">
       <summary id="p-sum">Experiment settings</summary>
       <div class="grid2">
-        <label class="f">Name<input id="p-name" type="text"></label>
+        <label class="f">Name<input id="p-name" type="text" autocomplete="off"></label>
         <label class="f" id="p-group-w">Project<input id="p-group" type="text" list="p-groups" placeholder="e.g. HRZZ insulin"></label>
         <label class="f" id="p-folder-w">Folder in project<input id="p-folder" type="text" list="p-folders" placeholder="none"></label>
         <label class="f" id="p-start-w">Started<input id="p-start" type="date"></label>
@@ -3987,7 +3987,7 @@ function fillProtForm(){
   $("#p-tool-prot").textContent=p.method==="wb"?"Samples (from protein concentration)":p.method==="elisa"?"Assay (plate and standard curve)":p.method==="protein"?"Protein concentration":"Microplate";
   const T=isTpl();$("#p-sum").textContent=T?"Protocol settings":"Experiment settings";$("#p-group-w").hidden=T;$("#p-start-w").hidden=T;$("#prot-savetpl").hidden=T;$("#tpl-start").hidden=!T;$("#prot-reset").hidden=T||!!S.editSteps;$("#p-tools").parentElement.querySelector(".note").textContent=T?"Tools in experiments started from this protocol":"Tools in this experiment";
 }
-$("#p-name").addEventListener("input",e=>{S.prot.name=e.target.value;renderPbar();queueSave("protocols")});
+$("#p-name").addEventListener("input",e=>{if(document.activeElement!==e.target){e.target.value=S.prot.name||"";return}S.prot.name=e.target.value;renderPbar();queueSave("protocols")});
 $("#p-start").addEventListener("change",e=>{const v=e.target.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return;const o=new Date(S.prot.created||Date.now());const n=new Date(v+"T00:00");n.setHours(o.getHours(),o.getMinutes(),o.getSeconds());S.prot.created=n.getTime();renderPbar();queueSave("protocols");setStatus("Start date changed")});
 function pFolders(){const g=(S.prot&&S.prot.group||"").trim();$("#p-folders").innerHTML=[...new Set(allPaths(protList(),g))].map(f=>`<option value="${esc(f)}"></option>`).join("")}
 $("#p-group").addEventListener("input",e=>{S.prot.group=e.target.value;pFolders();queueSave("protocols")});
@@ -7024,6 +7024,8 @@ function armDelete(sel,label,fn,arm){const b=$(sel);let t;b.addEventListener("cl
   else{b.classList.add("armed");b.textContent=arm||"Tap again to delete";t=setTimeout(()=>{b.classList.remove("armed");b.textContent=label},4000)}})}
 
 /* ---------- boot ---------- */
+$$("input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select").forEach(el=>{if(!el.hasAttribute("autocomplete"))el.setAttribute("autocomplete","off")});
+window.addEventListener("pageshow",()=>{try{if(S.prot&&document.activeElement!==$("#p-name"))$("#p-name").value=S.prot.name||""}catch(e){}});
 S.protKind="protocols";S.prot=draftProt();S.exp=draftExp();S.gel=draftGel(S.exp.id);S.assay=draftAssay();
 fillGelForm();renderGelSelect();renderGel();fillProtForm();renderProtSelect();renderSteps();fillAssay();renderAssaySelect();calc();showTab(S.tab);
 Store.init();
