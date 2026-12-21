@@ -4854,7 +4854,10 @@ $("#a-m-menu").addEventListener("keydown",e=>{if(e.key==="Escape"){amClose();$("
   else if(e.key==="ArrowRight"){const it=document.activeElement.closest(".cmi");if(it&&it.querySelector(".cmsub")){it.classList.add("open");const f=it.querySelector(".cmsub button");f&&f.focus()}}
   else if(e.key==="ArrowLeft"){const it=document.activeElement.closest(".cmsub");if(it){const pp=it.closest(".cmi");pp.classList.remove("open");pp.querySelector(":scope>button").focus()}}});
 $("#a-raw").addEventListener("input",e=>{const A=S.assay;A.rawMode=e.target.value;if(e.target.value==="kin"||e.target.value==="sod"){if(!A.kint)A.kint="60";if((A.reps||2)<3)A.reps=e.target.value==="sod"?5:6}if(e.target.value==="sod")A.sod=A.sod||{t1:60,t2:240,prot:{}};if(e.target.value!=="mean"&&e.target.value!=="sod"&&!rawRef(A).length){A.samples.unshift({name:e.target.value==="ctrl"||e.target.value==="kin"?"Control":"Blank",dil:"",r:[]})}renderAssayRows();renderAssay();queueSave("assays")});
-function sodSrcAssays(){return Object.values(Store.data.assays).filter(a=>{const p=Store.data.protocols[a.protoId];return p&&a.method!=="elisa"&&!MP_M.has(a.method)&&(!S.assay||a.id!==S.assay.id)&&(a.samples||[]).some(x=>(x.name||"").trim())}).sort((a,b)=>(smNear(b)-smNear(a))||(b.updatedAt||0)-(a.updatedAt||0))}
+const PROT_M=new Set(["lowry","bca","bradford","direct"]);
+function isProtSrc(a,cur){const p=a&&Store.data.protocols[a.protoId];if(!p||p.draft||!PROT_M.has(a.method))return false;return p.method==="protein"||a.protoId===cur||(p.method==="wb"&&!!(p.tools||{}).protein)}
+const protLab=a=>({lowry:"Lowry",bca:"BCA",bradford:"Bradford",direct:"NanoDrop/direct"})[a.method]||a.method;
+function sodSrcAssays(){return Object.values(Store.data.assays).filter(a=>isProtSrc(a,S.prot&&S.prot.id)&&(!S.assay||a.id!==S.assay.id)&&(a.samples||[]).some(x=>(x.name||"").trim())).sort((a,b)=>(smNear(b)-smNear(a))||(b.updatedAt||0)-(a.updatedAt||0))}
 function sodHid(){return (S.assay&&S.assay.sod&&S.assay.sod.hide)||[]}
 function sodBoxSVG(C,hid){hid=hid||sodHid();const SM=SOD_M.filter(([k])=>!hid.includes(k));if(!SM.length)return "";const G=C.groups.filter(g=>SM.some(([k])=>g[k].n));if(!G.length)return "";const W=Math.max(420,90+G.length*150),H=330,L=62,Rr=16,Tp=18,B=56;
   const all=[];G.forEach(g=>SM.forEach(([k])=>all.push(...g[k].v)));let lo=Math.min(0,...all),hi=Math.max(0,...all);if(hi===lo)hi=lo+1;const pad=(hi-lo)*.08;hi+=pad;if(lo<0)lo-=pad;
@@ -4873,7 +4876,7 @@ function sodBoxSVG(C,hid){hid=hid||sodHid();const SM=SOD_M.filter(([k])=>!hid.in
   let lx=L;SM.forEach(([k,lab,col])=>{s+=`<rect x="${lx}" y="${H-20}" width="11" height="11" rx="2" fill="${col}" fill-opacity=".25" stroke="${col}"/><text x="${lx+16}" y="${H-10}" font-size="12" fill="#33404a">${lab}</text>`;lx+=lab.length*7+40});
   return s+"</svg>"}
 function renderPSrc(A){const np=A.method==="raw"&&["minus","mean","ctrl"].includes(A.rawMode||"minus");$("#a-np-w").hidden=!np;$("#a-np").checked=!!A.normP;const on=(A.method==="raw"&&A.rawMode==="sod")||(np&&A.normP);$("#a-psrc-w").hidden=!on;if(!on)return;A.sod=A.sod||{t1:60,t2:240,prot:{}};
-  if(document.activeElement!==$("#a-sod-src")){const L=sodSrcAssays();$("#a-sod-src").innerHTML=L.length?L.map(a=>{const p=Store.data.protocols[a.protoId];return `<option value="${esc(a.id)}"${A.sod.psrc===a.id?" selected":""}>${esc((p&&p.name)||"Experiment")} · ${esc(a.name||"assay")}</option>`}).join(""):`<option value="">No protein assay yet: type it in</option>`;$("#a-sod-fill").disabled=!L.length}}
+  if(document.activeElement!==$("#a-sod-src")){const L=sodSrcAssays();$("#a-sod-src").innerHTML=L.length?L.map(a=>{const p=Store.data.protocols[a.protoId];return `<option value="${esc(a.id)}"${A.sod.psrc===a.id?" selected":""}>${esc(p?nameParts(p).base:"Experiment")} · ${esc(protLab(a))}${a.date?" · "+esc(a.date):""}</option>`}).join(""):`<option value="">No protein assay yet: type it in</option>`;$("#a-sod-fill").disabled=!L.length}}
 function renderSodUI(A,R){try{renderPSrc(A)}catch(e){console.error(e)}const on=A.method==="raw"&&A.rawMode==="sod";$("#a-sod-w").hidden=!on;$("#sod-card").hidden=!on;$("#rc-card").hidden=on;if(!on)return;renderPlRow($("#sod-plates"));const C=R.sod;A.sod=A.sod||{t1:60,t2:240,prot:{}};
   const so=jj=>C.T.T.map((x,j)=>`<option value="${x}"${j===jj?" selected":""}>${+x.toFixed(2)} s</option>`).join("");
   if(document.activeElement!==$("#a-sod-t1"))$("#a-sod-t1").innerHTML=so(C.T.j1);if(document.activeElement!==$("#a-sod-t2"))$("#a-sod-t2").innerHTML=so(C.T.j2);
@@ -6592,7 +6595,7 @@ $("#q-copy").addEventListener("click",async()=>{const R=qCalc();const L=[["Sampl
 
 /* ================= WB SAMPLES (link to protein concentration) ================= */
 function smNear(a){const me=S.prot,p=Store.data.protocols[a.protoId];if(!p||!me)return 0;const pj1=pj(me),pj2=pj(p);if(!pj1||pj1!==pj2)return 0;return (pf(p)||"")===(pf(me)||"")?2:1}
-function srcAssays(){const cur=S.prot.id;return Object.values(Store.data.assays).filter(a=>{const p=Store.data.protocols[a.protoId];return p&&a.method!=="elisa"&&!MP_M.has(a.method)&&p.method!=="elisa"&&(p.method==="protein"||a.protoId===cur||(p.tools||{}).protein&&p.method!=="wb")}).sort((a,b)=>{const fa=expFailed(Store.data.protocols[a.protoId]||{}),fb=expFailed(Store.data.protocols[b.protoId]||{});return (smNear(b)-smNear(a))||(fa-fb)||(b.updatedAt||0)-(a.updatedAt||0)})}
+function srcAssays(){const cur=S.prot.id;return Object.values(Store.data.assays).filter(a=>isProtSrc(a,cur)).sort((a,b)=>{const fa=expFailed(Store.data.protocols[a.protoId]||{}),fb=expFailed(Store.data.protocols[b.protoId]||{});return (smNear(b)-smNear(a))||(fa-fb)||(b.updatedAt||0)-(a.updatedAt||0)})}
 function smState(){const p=S.prot;if(!p.smp||typeof p.smp!=="object")p.smp={src:"",picks:{},manual:[]};p.smp.picks=p.smp.picks||{};p.smp.manual=p.smp.manual||[];
   if(!p.smp.src){const L=srcAssays();if(L.length)p.smp.src=L[0].id}return p.smp}
 function smRows(){const st=smState();const rows=[];const A0=Store.data.assays[st.src];
@@ -6603,7 +6606,7 @@ function onGelNames(){const n=new Set();(S.exp?gelsOf(S.exp.id):[]).map(g=>g.id=
 function visRows(){const st=smState();const rows=smRows().filter(r=>!(r.src&&(st.picks[r.k]||{}).removed));if(!st.hideSent)return rows;const on=onGelNames();return rows.filter(r=>!(r.name&&on.has(r.name)))}
 function renderSamples(){
   if(!S.prot||(S.prot.method!=="wb"&&!(S.prot.smp&&S.prot.smp.src)))return;const st=smState();const gl=hasGelTool();const L=srcAssays();$("#sm-hide").checked=!!st.hideSent;
-  {const me=S.prot,fd=pf(me)||"",pr=pj(me)||"";const opt=a=>{const p=Store.data.protocols[a.protoId];return `<option value="${esc(a.id)}">${p&&expFailed(p)?"✗ didn't work · ":""}${esc(p?p.name:"?")} · ${esc(a.name)}${a.date?" · "+esc(a.date):""}${p&&smNear(a)===1&&pf(p)?" · "+esc(showPath(pf(p))):""}</option>`};
+  {const me=S.prot,fd=pf(me)||"",pr=pj(me)||"";const opt=a=>{const p=Store.data.protocols[a.protoId];return `<option value="${esc(a.id)}">${p&&expFailed(p)?"✗ didn't work · ":""}${esc(p?nameParts(p).base:"?")} · ${esc(protLab(a))}${a.date?" · "+esc(a.date):""}${p&&smNear(a)===1&&pf(p)?" · "+esc(showPath(pf(p))):""}</option>`};
     const has=k=>L.some(a=>smNear(a)===k);const auto=has(2)?2:has(1)?1:0;let lv=st.scope==null?auto:st.scope;if(lv>auto&&!has(lv))lv=auto;
     const shown=L.filter(a=>smNear(a)>=lv);const lab=lv===2?(fd?`In this folder: ${showPath(fd)}`:`In ${pr}`):lv===1?`In ${pr}`:"All measurements";
     const more=[];if(lv===2&&has(1))more.push(`<option value="__lv1">➕ Show other folders in ${esc(pr)}…</option>`);if(lv>0&&has(0))more.push(`<option value="__lv0">➕ Show other projects…</option>`);if(lv<auto)more.push(`<option value="__lv${auto}">➖ Show only ${auto===2?"this folder":esc(pr)}</option>`);
