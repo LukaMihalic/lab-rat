@@ -1154,9 +1154,11 @@ html.oncal #cal-btn{background:var(--accent);border-color:var(--accent);color:va
 .annw{position:relative;display:block;container-type:inline-size;line-height:0}
 .annw img{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
 .anno{position:absolute;inset:0;line-height:1.1}
-.an{position:absolute;white-space:nowrap;font:600 3.2cqw/1 Arial,sans-serif;color:#fff;text-shadow:0 0 .35cqw #000,0 0 .35cqw #000,0 0 .6cqw #000,.15cqw .15cqw 0 #000,-.15cqw -.15cqw 0 #000;transform:translate(0,-50%);cursor:grab;touch-action:none}
+.an{position:absolute;white-space:nowrap;font:600 calc(3.2cqw * var(--s,1))/1 Arial,sans-serif;color:#fff;text-shadow:0 0 .35cqw #000,0 0 .35cqw #000,0 0 .6cqw #000,.15cqw .15cqw 0 #000,-.15cqw -.15cqw 0 #000;transform:translate(0,-50%);cursor:grab;touch-action:none}
 .an-kda{transform:translate(-100%,-50%)}
-.an-lane{transform:none;font-size:2.7cqw}.an-lane i{position:absolute;left:0;bottom:0;font-style:normal;transform:rotate(-50deg);transform-origin:left bottom}
+.an-lane{transform:none;font-size:calc(2.7cqw * var(--s,1))}.an-lane i{position:absolute;left:0;bottom:0;font-style:normal;transform:rotate(var(--r,-50deg));transform-origin:left bottom}
+.an-band{transform:translate(0,-50%) rotate(var(--r,0deg));transform-origin:left center}.an-text{transform:translate(-50%,-50%) rotate(var(--r,0deg))}
+.ann-sz{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:13px;margin:6px 0}.ann-sz input[type=range]{width:100%}.ann-sz .ann-chips{grid-column:2/4}
 .an.sel{outline:2px dashed #ffd400;outline-offset:2px;border-radius:3px}
 .an-pt{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#ffd400;border:2px solid #000}
 .ann{position:fixed;inset:0;z-index:180;background:#101418;color:#fff;display:flex;flex-direction:column;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
@@ -3498,7 +3500,7 @@ const TEMPLATES={
     st("Read","Transfer","100 µL of the upper (butanol) phase into a 96-well POLYPROPYLENE plate: butanol attacks polystyrene"),
     st("Read","Absorbance","540 nm on the Tecan F200"),
     st("Analysis","MDA equivalents","Standard curve 0–100 µM; samples must fall inside it, otherwise dilute and repeat. Express as nmol MDA equivalents per mg protein (Lowry). TBARS is only semi-specific, so report as MDA equivalents")]},
-  nrp:{name:"NRP (nitrocellulose redox permanganometry)",method:"custom",label:"NRP",desc:"Reductive capacity of homogenates or plasma: 1 µL dots on nitrocellulose, 30 s in KMnO₄, the MnO₂ trapped in the membrane is quantified by densitometry. Homolak et al., MethodsX 2022.",tools:{protein:false,gel:false,images:true,quant:false,solutions:true,stored:false},sols:["KMnO₄ 63.27 mM (NRP)","Ascorbic acid 0.1 M (NRP standard)"],notes:"Homolak J, Kodvanj I, Babic Perhoc A, Virag D, Knezovic A, Osmanovic Barilar J, Riederer P, Salkovic-Petrisic M. Nitrocellulose redox permanganometry: a simple method for reductive capacity assessment. MethodsX 2022;9:101611. doi:10.1016/j.mex.2021.101611",steps:()=>[
+  nrp:{name:"NRP (nitrocellulose redox permanganometry)",method:"custom",label:"NRP",desc:"Reductive capacity of homogenates or plasma: 1 µL dots on nitrocellulose, 30 s in KMnO₄, the MnO₂ trapped in the membrane is quantified by densitometry. Homolak et al., MethodsX 2022.",tools:{protein:true,gel:false,images:true,quant:false,solutions:true,stored:false},sols:["KMnO₄ 63.27 mM (NRP)","Ascorbic acid 0.1 M (NRP standard)"],notes:"Homolak J, Kodvanj I, Babic Perhoc A, Virag D, Knezovic A, Osmanovic Barilar J, Riederer P, Salkovic-Petrisic M. Nitrocellulose redox permanganometry: a simple method for reductive capacity assessment. MethodsX 2022;9:101611. doi:10.1016/j.mex.2021.101611",steps:()=>[
     st("Membrane","Prepare the membrane","Clean dry nitrocellulose. Mark the grid of dots lightly with a soft pencil and write the sample order down. Handle with tweezers only: fingerprints reduce KMnO₄ too"),
     st("Membrane","Standards and blank","On the same membrane: ascorbic acid (or Na₂S₂O₃) 0.01–0.1 M as a standard series, and blank dots of the sample buffer (e.g. lysis buffer) — buffer components can reduce KMnO₄ themselves"),
     st("Samples","Spot the samples","1 µL of each sample (homogenate, plasma, serum) per dot, in duplicate or triplicate. Same volume and the same pipetting for every dot"),
@@ -3507,7 +3509,8 @@ const TEMPLATES={
     st("Reaction","Stop and wash","Move the membrane into dH₂O and wash, changing the water, until the contrast is maximal (background clear, brown dots stay)"),
     st("Reaction","Dry","Let the membrane dry out completely"),
     st("Imaging","Digitize","Scan the dry membrane (flatbed scanner or colorimetric imaging on the ChemiDoc), same settings for all membranes. Add the image under Images"),
-    st("Analysis","Densitometry","In Fiji: 8-bit greyscale, invert, then integrated density of each dot (Gel Analyzer, or the same circular ROI for every dot). Subtract the blank (buffer) dots"),
+    st("Analysis","Densitometry","In Fiji: 8-bit greyscale, invert, then integrated density of each dot (Gel Analyzer, or the same circular ROI for every dot)"),
+    st("Analysis","Enter the values","In the Results tab → Samples: one row per sample, the duplicate dots in the reading columns, the buffer dots in the Blank row (it is subtracted automatically). Paste straight from Fiji/Excel"),
     st("Analysis","Express the result","Against the ascorbic acid standard curve (ascorbate equivalents) or relative to the control group. Correct for protein (ratiometric) only for samples whose protein concentration differs from the representative sample by less than 50%")]},
   abts:{name:"ABTS / TEAC (total antioxidant capacity)",method:"custom",label:"ABTS / TEAC",desc:"Decolourisation of the ABTS•⁺ radical cation by the sample, 5 min endpoint at 405 nm, against a Trolox standard curve. Radical made the day before.",tools:{protein:true,gel:false,images:false,solutions:true,stored:false},sols:["K₂S₂O₈ 140 mM","ABTS•⁺ stock (7 mM ABTS, 2.45 mM K₂S₂O₈)"],steps:()=>[
     st("Day before · radical","K₂S₂O₈ stock","37.84 mg K₂S₂O₈ in 1 mL ddH₂O = 140 mM (see Recipes)"),
@@ -3666,7 +3669,7 @@ function outcomeTag(p){return expDone(p)?(expFailed(p)?`<span class="tag fail">�
 function setOutcome(p,o){if(o==="active"){p.status="active";delete p.completed;delete p.outcome}else{if(p.status!=="done")p.completed=Date.now();p.status="done";p.outcome=o}}
 const CATS=[["prep","Sample preparation"],["protein","Protein concentration"],["page","SDS-PAGE (electrophoresis)"],["wb","Western blot"],["elisa","ELISA"],["qpcr","qPCR"],["ihc","Immunohistochemistry"],["enzyme","Oxidative stress & enzymes"],["other","Other"]];
 function catOfTpl(k,T){return (k==="sod"||k==="tbars"||k==="abts"||k==="nrp")?"enzyme":k==="dotblot"?"wb":(k==="homog"||k==="homogbrain")?"prep":k==="ihc"?"ihc":k==="page"?"page":T.method==="protein"?"protein":T.method==="wb"?"wb":T.method==="elisa"?"elisa":T.method==="qpcr"?"qpcr":"other"}
-function catOfExp(p){if(p.cat)return p.cat;if(p.method==="custom"&&/^(SOD activity|TBARS|ABTS)/i.test(p.templateName||""))return "enzyme";if(p.method==="custom"&&/^dot blot/i.test(p.templateName||""))return "wb";if(p.method==="custom"&&/lysate|homogen/i.test((p.templateName||"")+" "+(p.name||"")))return "prep";return ({protein:"protein",wb:"wb",elisa:"elisa",qpcr:"qpcr"})[p.method]||"other"}
+function catOfExp(p){if(p.cat)return p.cat;if(p.method==="custom"&&/^(SOD activity|TBARS|ABTS|NRP)/i.test(p.templateName||""))return "enzyme";if(p.method==="custom"&&/^dot blot/i.test(p.templateName||""))return "wb";if(p.method==="custom"&&/lysate|homogen/i.test((p.templateName||"")+" "+(p.name||"")))return "prep";return ({protein:"protein",wb:"wb",elisa:"elisa",qpcr:"qpcr"})[p.method]||"other"}
 const pj=p=>(p.group||"").trim(),pf=p=>(p.folder||"").trim();
 function hNav(){const n=lsGet("bb.hnav",null);return n&&typeof n==="object"?n:{p:null,f:null}}
 function setNav(n){lsSet("bb.hnav",n);$("#home-mk").hidden=true;renderHome();window.scrollTo(0,0)}
@@ -3965,7 +3968,7 @@ $("#prot-savetpl").addEventListener("click",()=>{flushProt();const p=S.prot;cons
   Store.save("templates",t);setStatus(t.isDefault?`“${t.name}” is now your default for ${lab}`:`Saved as protocol “${t.name}”`)});
 
 function hasQuant(p){const t=(p&&p.tools)||{};return t.quant===undefined?p&&p.method==="wb":!!t.quant}
-function protTabs(){if(isTpl())return [["prot","Steps"]];const t=S.prot.tools||{};const linkedSmp=S.prot.method!=="wb"&&S.prot.smp&&S.prot.smp.src;return [["prot","Steps"],linkedSmp&&["smp","Samples"],t.protein&&(S.prot.method==="wb"?["smp","Samples"]:["assay",S.prot.method==="elisa"?"Assay":S.prot.method==="protein"?"Protein concentration":"Microplate"]),t.qpcr&&["qset","Setup"],t.qpcr&&["qres","Results"],t.gel&&["gel","Gel"],t.images&&["img","Images"],hasQuant(S.prot)&&["quant","Quant"],t.solutions&&["psol","Recipes"],storedOn(S.prot)&&["stor","Stored"],["hist","Report"]].filter(Boolean)}
+function protTabs(){if(isTpl())return [["prot","Steps"]];const t=S.prot.tools||{};const linkedSmp=S.prot.method!=="wb"&&S.prot.smp&&S.prot.smp.src;return [["prot","Steps"],linkedSmp&&["smp","Samples"],t.protein&&(S.prot.method==="wb"?["smp","Samples"]:["assay",S.prot.method==="elisa"?"Assay":S.prot.method==="protein"?"Protein concentration":/^NRP/i.test(S.prot.templateName||"")?"Results":"Microplate"]),t.qpcr&&["qset","Setup"],t.qpcr&&["qres","Results"],t.gel&&["gel","Gel"],t.images&&["img","Images"],hasQuant(S.prot)&&["quant","Quant"],t.solutions&&["psol","Recipes"],storedOn(S.prot)&&["stor","Stored"],["hist","Report"]].filter(Boolean)}
 const TI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const TICON={prot:TI('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>'),smp:TI('<path d="M9 2.5h6M10 2.5V18a2 2 0 0 0 4 0V2.5"/><path d="M10 10h4"/>'),assay:MICON.protein.replace('stroke-width="2"','stroke-width="2"'),
   qset:TI('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v14"/>'),qres:TI('<path d="M3 3v18h18"/><path d="M6 17c4 0 5-.5 7-5s3-6 7-6"/>'),gel:TI('<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7 8h3M14 8h3M7 12.5h3M14 14h3M7 17h3"/>'),
@@ -3984,7 +3987,7 @@ $("#p-back").addEventListener("click",()=>{flushProt();const t=isTpl();if(t){S.p
 function flushProt(){if(dirty.protocols){clearTimeout(saveT.protocols);Store.save(isTpl()?"templates":"protocols",S.prot);dirty.protocols=false}}
 function openProtocol(p,tab){
   flushProt();if(typeof flushGel==="function")flushGel();
-  S.protKind="protocols";S.prot=p;lsSet("bb.proto",p.id);S.editSteps=false;if(!Array.isArray(p.done))p.done=(S.checks[p.id]||[]).slice();
+  S.protKind="protocols";S.prot=p;lsSet("bb.proto",p.id);S.editSteps=false;if(/^NRP/i.test(p.templateName||"")&&p.tools&&!p.tools.protein&&!p.nrpRes){p.tools.protein=true;p.nrpRes=1;queueSave("protocols")}if(!Array.isArray(p.done))p.done=(S.checks[p.id]||[]).slice();
   const xs=expList();S.exp=xs.length?clone(xs[0]):draftExp();const gs=gelsOf(S.exp.id).filter(g=>!g.draft);S.gel=gs.length?clone(gs[0]):draftGel(S.exp.id);S.loadMode=false;
   const as=assaysOf(p.id);S.assay=as.length?clone(as[0]):draftAssay();
   fillProtForm();renderSteps();try{renderTodo()}catch(e){}fillGelForm();renderGelSelect();renderGel();fillAssay();renderAssaySelect();
@@ -3996,7 +3999,7 @@ function fillProtForm(){
   const p=S.prot;$("#p-name").value=p.name||"";$("#p-group").value=p.group||"";$("#p-folder").value=p.folder||"";pFolders();{const d=new Date(p.created||Date.now());$("#p-start").value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}$("#p-notes").value=p.notes||"";
   $$("#p-tools input").forEach(i=>i.checked=i.dataset.tool==="quant"?hasQuant(p):i.dataset.tool==="stored"?storedOn(p):!!(p.tools||{})[i.dataset.tool]);
   $("#prot-del").classList.remove("armed");$("#prot-del").textContent="Delete";renderPbar();
-  $("#p-tool-prot").textContent=p.method==="wb"?"Samples (from protein concentration)":p.method==="elisa"?"Assay (plate and standard curve)":p.method==="protein"?"Protein concentration":"Microplate";
+  $("#p-tool-prot").textContent=p.method==="wb"?"Samples (from protein concentration)":p.method==="elisa"?"Assay (plate and standard curve)":p.method==="protein"?"Protein concentration":/^NRP/i.test(p.templateName||"")?"Results (values per sample)":"Microplate";
   const T=isTpl();$("#p-sum").textContent=T?"Protocol settings":"Experiment settings";$("#p-group-w").hidden=T;$("#p-start-w").hidden=T;$("#prot-savetpl").hidden=T;$("#tpl-start").hidden=!T;$("#prot-reset").hidden=T||!!S.editSteps;$("#p-tools").parentElement.querySelector(".note").textContent=T?"Tools in experiments started from this protocol":"Tools in this experiment";
 }
 $("#p-name").addEventListener("input",e=>{if(document.activeElement!==e.target){e.target.value=S.prot.name||"";return}S.prot.name=e.target.value;renderPbar();queueSave("protocols")});
@@ -4411,8 +4414,9 @@ function newAssayBase(){
   const stds=prev&&prev.stds&&prev.stds.length?prev.stds.map(x=>({c:x.c,r:[]})):["0","50","100","200","300","400","500"].map(c=>({c,r:[]}));
   const m0=prev&&prev.method?prev.method:(mpDefault()||S.prot.assayMethod||"lowry");const tn=/^TBARS/i.test(S.prot.templateName||"")?"µM MDA":/^ABTS/i.test(S.prot.templateName||"")?"µM Trolox":"";
   if(!prev&&m0==="curve"&&tn){const r={id:uid(),protoId:S.prot.id,method:"curve",name:(/^TBARS/i.test(S.prot.templateName)?"TBARS":"ABTS")+" plate",date:today(),note:"",unit:"ug/mL",cunit:tn,model:"linear",blank:/^ABTS/i.test(S.prot.templateName||"")?"0":"1",dil:"1",reps:2,runit:"mg/mL",stds:(/^TBARS/i.test(S.prot.templateName)?["0","1","10","25","50","100"]:["0","0.25","0.5","1","1.5","2"].map(x=>String(+x*1000))).map(c=>({c,r:[]})),samples:Array.from({length:6},()=>({name:"",dil:"",r:[]}))};return r}
+  if(!prev&&m0==="raw"&&/^NRP/i.test(S.prot.templateName||"")){return{id:uid(),protoId:S.prot.id,method:"raw",name:"NRP dots",date:today(),note:"",unit:"ug/mL",model:"linear",blank:"1",dil:"1",reps:2,kint:"60",runit:"mg/mL",rawMode:"minus",vlabel:"Integrated density",noPlate:true,stds:[],samples:[{name:"Blank",dil:"",r:[]}].concat(Array.from({length:8},()=>({name:"",dil:"",r:[]})))}}
   if(!prev&&m0==="raw"){return{id:uid(),protoId:S.prot.id,method:"raw",name:"Plate reading",date:today(),note:"",unit:"ug/mL",model:"linear",blank:"1",dil:"1",reps:/^SOD/i.test(S.prot.templateName||"")?5:2,kint:"60",sod:{t1:60,t2:240,prot:{}},runit:"mg/mL",rawMode:/^SOD/i.test(S.prot.templateName||"")?"sod":/^ABTS/i.test(S.prot.templateName||"")?"ctrl":"minus",stds:[],samples:(/^SOD/i.test(S.prot.templateName||"")?[]:[{name:"Blank",dil:"",r:[]}]).concat(Array.from({length:6},()=>({name:"",dil:"",r:[]})))}}
-  return{id:uid(),protoId:S.prot.id,method:m0,name:({lowry:"Lowry",bca:"BCA",bradford:"Bradford",direct:"Protein",elisa:"ELISA",curve:"Standard curve",raw:"Plate reading"})[m0]+(MP_M.has(m0)?"":" assay"),date:today(),note:"",unit:prev?prev.unit:((S.prot.assayMethod==="direct")?"mg/mL":"ug/mL"),model:prev?prev.model:"linear",blank:prev?prev.blank:"1",dil:prev&&prev.dil?prev.dil:"1",reps:prev&&prev.reps?prev.reps:3,runit:prev&&prev.runit?prev.runit:"mg/mL",...(prev?{cunit:prev.cunit,rawMode:prev.rawMode,kint:prev.kint,times:prev.times?prev.times.slice():undefined,sod:prev.sod?{t1:prev.sod.t1,t2:prev.sod.t2,prot:{},psrc:prev.sod.psrc}:undefined,amGroup:prev.amGroup,chartBy:prev.chartBy,chartErr:prev.chartErr}:{}),stds,samples:Array.from({length:6},()=>({name:"",dil:"",r:[]}))};
+  return{id:uid(),protoId:S.prot.id,method:m0,name:({lowry:"Lowry",bca:"BCA",bradford:"Bradford",direct:"Protein",elisa:"ELISA",curve:"Standard curve",raw:"Plate reading"})[m0]+(MP_M.has(m0)?"":" assay"),date:today(),note:"",unit:prev?prev.unit:((S.prot.assayMethod==="direct")?"mg/mL":"ug/mL"),model:prev?prev.model:"linear",blank:prev?prev.blank:"1",dil:prev&&prev.dil?prev.dil:"1",reps:prev&&prev.reps?prev.reps:3,runit:prev&&prev.runit?prev.runit:"mg/mL",...(prev?{cunit:prev.cunit,rawMode:prev.rawMode,vlabel:prev.vlabel,noPlate:prev.noPlate,kint:prev.kint,times:prev.times?prev.times.slice():undefined,sod:prev.sod?{t1:prev.sod.t1,t2:prev.sod.t2,prot:{},psrc:prev.sod.psrc}:undefined,amGroup:prev.amGroup,chartBy:prev.chartBy,chartErr:prev.chartErr}:{}),stds,samples:Array.from({length:6},()=>({name:"",dil:"",r:[]}))};
 }
 function draftAssay(){const a=newAssay();a.draft=true;return a}
 function shapeAssay(A){
@@ -4422,7 +4426,7 @@ function shapeAssay(A){
   return A;
 }
 const RUNIT={"mg/mL":[1,"mg/mL"],"ug/mL":[1000,"µg/mL"],"ng/mL":[1e6,"ng/mL"],"pg/mL":[1e9,"pg/mL"]};
-function ru(){const A=S.assay;if(A&&A.method==="curve")return [1,A.cunit||"units"];if(A&&A.method==="raw")return [1,A.rawMode==="sod"?"δTHB/protein":A.rawMode==="kin"?"% inhibition":(A.rawMode||"minus")==="mean"?"A":"ΔA"];return RUNIT[A.runit]||RUNIT["mg/mL"]}
+function ru(){const A=S.assay;if(A&&A.method==="curve")return [1,A.cunit||"units"];if(A&&A.method==="raw")return [1,A.rawMode==="sod"?"δTHB/protein":A.rawMode==="kin"?"% inhibition":A.vlabel?A.vlabel:(A.rawMode||"minus")==="mean"?"A":"ΔA"];return RUNIT[A.runit]||RUNIT["mg/mL"]}
 function fmtC(v){if(!Number.isFinite(v))return "—";const a=Math.abs(v);return v.toFixed(a>=100?0:a>=10?1:a>=1?2:3)}
 const repVals=r=>(r||[]).map(num).filter(Number.isFinite);
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN;
@@ -4698,7 +4702,7 @@ $("#rc-png").addEventListener("click",async()=>{const d=rcData();if(!d||!d.items
     await saveFile(`${String((S.prot&&S.prot.name)||"results").replace(/[\\/:*?"<>|]+/g," ").slice(0,50)} - ${S.assay.name||"chart"}.png`,blob)}catch(e){setStatus("Couldn't make the picture",true)}finally{URL.revokeObjectURL(url)}});
 function renderAssay(){try{setTimeout(renderRChart,0)}catch(e){}
   const A=S.assay;if(!A)return;const R=assayCalc(A);const dir=A.method==="direct",raw=A.method==="raw",cur=A.method==="curve";
-  $('[data-ck="curve"]').hidden=dir||raw;$('[data-ck="stds"]').hidden=dir||raw;if(S.plateCtx!=="qpcr"){$("#plate-card").hidden=dir;if(!dir)renderPlate()}$("#a-unit2-wrap").hidden=!dir;
+  $('[data-ck="curve"]').hidden=dir||raw;$('[data-ck="stds"]').hidden=dir||raw;if(S.plateCtx!=="qpcr"){$("#plate-card").hidden=dir||!!A.noPlate;if(!dir&&!A.noPlate)renderPlate()}$("#a-unit2-wrap").hidden=!dir;
   $("#a-raw-w").hidden=true;$("#a-raw").value=A.rawMode||"minus";try{amBtnLab()}catch(e){}$("#a-kint-w").hidden=!(raw&&(A.rawMode==="kin"||A.rawMode==="sod"));try{renderSodUI(A,R)}catch(e){console.error(e)}if(document.activeElement!==$("#a-kint"))$("#a-kint").value=A.kint||"60";{const K=raw&&(A.rawMode==="kin"||A.rawMode==="sod");$$("[data-repadd]").forEach(b=>b.textContent=K?"+ Time point":"+ Measurement");$$("[data-reprm]").forEach(b=>b.textContent=K?"− Time point":"− Measurement")}$("#a-cunit-w").hidden=!cur;$("#a-unit-w").hidden=cur;if(cur&&document.activeElement!==$("#a-cunit"))$("#a-cunit").value=A.cunit||"";$("#a-runit").closest("label").hidden=cur;
   const hasGel=hasGelTool();$(".sendbar #a-send").hidden=!hasGel;$("#a-gelnote").hidden=!hasGel;$("#a-exp").closest("label").hidden=true;
   const wbable=!hasGel&&S.prot&&S.prot.method!=="elisa"&&A.method!=="elisa"&&!isMp(A);$("#a-wb-w").hidden=!wbable;$("#a-wbgo").hidden=!wbable;$("#a-wbnote").hidden=!wbable;
@@ -6852,13 +6856,15 @@ const Spl={st:null,cache:new Map(),
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#spl")&&!$("#spl").hidden)this.close()})}
 };
 /* ================= BAND LABELS ON IMAGES ================= */
-function annHTML(list,selId){return (list||[]).map(a=>{const st=`left:${(a.x*100).toFixed(2)}%;top:${(a.y*100).toFixed(2)}%`;const cls=`an an-${a.k}${a.id===selId?" sel":""}`;
-  const t=esc(a.t||"");return a.k==="kda"?`<span class="${cls}" data-an="${esc(a.id)}" style="${st}">${t} —</span>`:a.k==="lane"?`<span class="${cls}" data-an="${esc(a.id)}" style="${st}"><i>${t}</i></span>`:`<span class="${cls}" data-an="${esc(a.id)}" style="${st}">◀ ${t}</span>`}).join("")}
+function annRot(a){return Number.isFinite(+a.rot)&&a.rot!==""&&a.rot!=null?+a.rot:a.k==="lane"?-50:0}
+function annHTML(list,selId){return (list||[]).map(a=>{const st=`left:${(a.x*100).toFixed(2)}%;top:${(a.y*100).toFixed(2)}%;--s:${+a.sz||1};--r:${annRot(a)}deg`;const cls=`an an-${a.k}${a.id===selId?" sel":""}`;
+  const t=esc(a.t||"");return a.k==="kda"?`<span class="${cls}" data-an="${esc(a.id)}" style="${st}">${t} —</span>`:a.k==="lane"?`<span class="${cls}" data-an="${esc(a.id)}" style="${st}"><i>${t}</i></span>`:a.k==="text"?`<span class="${cls}" data-an="${esc(a.id)}" style="${st}">${t}</span>`:`<span class="${cls}" data-an="${esc(a.id)}" style="${st}">◀ ${t}</span>`}).join("")}
 function annDraw(ctx,W,H,list){const fs=Math.max(12,Math.round(W*0.032));ctx.font=`600 ${fs}px Arial, sans-serif`;ctx.lineJoin="round";ctx.lineWidth=Math.max(2,fs/5);ctx.strokeStyle="rgba(0,0,0,.9)";ctx.fillStyle="#fff";
-  (list||[]).forEach(a=>{const x=a.x*W,y=a.y*H;ctx.save();
-    if(a.k==="kda"){ctx.textAlign="right";ctx.textBaseline="middle";const s=(a.t||"")+" —";ctx.strokeText(s,x,y);ctx.fillText(s,x,y)}
-    else if(a.k==="lane"){ctx.font=`600 ${Math.round(fs*0.85)}px Arial, sans-serif`;ctx.translate(x,y);ctx.rotate(-50*Math.PI/180);ctx.textAlign="left";ctx.textBaseline="bottom";ctx.strokeText(a.t||"",0,0);ctx.fillText(a.t||"",0,0)}
-    else{ctx.textAlign="left";ctx.textBaseline="middle";const s="◀ "+(a.t||"");ctx.strokeText(s,x,y);ctx.fillText(s,x,y)}
+  (list||[]).forEach(a=>{const x=a.x*W,y=a.y*H;ctx.save();const z=+a.sz||1,R=annRot(a)*Math.PI/180;ctx.font=`600 ${Math.round(fs*z)}px Arial, sans-serif`;ctx.lineWidth=Math.max(1.5,fs*z/5);
+    if(a.k==="text"){ctx.translate(x,y);ctx.rotate(R);ctx.textAlign="center";ctx.textBaseline="middle";ctx.strokeText(a.t||"",0,0);ctx.fillText(a.t||"",0,0)}
+    else if(a.k==="kda"){ctx.textAlign="right";ctx.textBaseline="middle";const s=(a.t||"")+" —";ctx.strokeText(s,x,y);ctx.fillText(s,x,y)}
+    else if(a.k==="lane"){ctx.font=`600 ${Math.round(fs*0.85*z)}px Arial, sans-serif`;ctx.translate(x,y);ctx.rotate(R);ctx.textAlign="left";ctx.textBaseline="bottom";ctx.strokeText(a.t||"",0,0);ctx.fillText(a.t||"",0,0)}
+    else{ctx.translate(x,y);ctx.rotate(R);ctx.textAlign="left";ctx.textBaseline="middle";const s="◀ "+(a.t||"");ctx.strokeText(s,0,0);ctx.fillText(s,0,0)}
     ctx.restore()})}
 const KDA=["250","150","100","75","50","37","25","20","15","10"];
 const Ann={sec:null,img:null,tool:"band",sel:null,lanePts:[],
@@ -6878,10 +6884,10 @@ const Ann={sec:null,img:null,tool:"band",sel:null,lanePts:[],
       ${this.tool==="lane"?this.laneSelHTML():""}
       <div class="ann-hint">${s?"Drag to move it, or edit it below.":hint}</div>
       <div class="ann-stage"><div class="annw" id="ann-w"><img src="${esc(src)}" alt="" draggable="false"><div class="anno">${annHTML(L,this.sel)}${this.lanePts.map(p=>`<span class="an-pt" style="left:${p.x*100}%;top:${p.y*100}%"></span>`).join("")}</div></div></div>
-      <div class="ann-bot">${s?`<div class="ann-edit"><input type="text" id="ann-t" value="${esc(s.t||"")}" aria-label="Label">${s.k==="kda"?`<div class="ann-chips">${KDA.map(k=>`<button data-kd="${k}">${k}</button>`).join("")}</div>`:""}<div class="row"><button class="btn sm ghost danger" data-ax="del">Delete label</button><button class="btn sm" data-ax="desel">OK</button></div></div>`
+      <div class="ann-bot">${s?`<div class="ann-edit"><input type="text" id="ann-t" value="${esc(s.t||"")}" aria-label="Label">${s.k==="kda"?`<div class="ann-chips">${KDA.map(k=>`<button data-kd="${k}">${k}</button>`).join("")}</div>`:""}<div class="ann-sz"><span>Size</span><input type="range" id="ann-sz" min="0.25" max="2.5" step="0.05" value="${+s.sz||1}"><b id="ann-szv">${Math.round((+s.sz||1)*100)}%</b>${s.k!=="kda"?`<span>Rotation</span><input type="range" id="ann-rot" min="-90" max="90" step="5" value="${annRot(s)}"><b id="ann-rotv">${annRot(s)}°</b><div class="ann-chips">${[0,-45,-90,45,90].map(r=>`<button data-rot="${r}">${r}°</button>`).join("")}</div>`:""}</div><button class="btn sm ghost" data-ax="szall" title="Give every ${s.k==="text"?"text":s.k==="lane"?"lane":s.k==="kda"?"kDa":"band"} label on this image this size${s.k!=="kda"?" and rotation":""}">Same for all ${s.k==="text"?"text":s.k==="lane"?"lane":s.k==="kda"?"kDa":"band"} labels</button><div class="row"><button class="btn sm ghost danger" data-ax="del">Delete label</button><button class="btn sm" data-ax="desel">OK</button></div></div>`
         :`<div class="row" style="justify-content:space-between"><span class="note">${L.length} label${L.length===1?"":"s"}</span><div class="row">${L.length?`<button class="btn sm ghost danger" data-ax="clear">Clear all</button>`:""}<button class="btn sm" data-ax="save">Save labelled image</button></div></div>`}</div>`;
     const ti=$("#ann-t");if(ti&&this._focus){ti.focus();ti.select();this._focus=false}},
-  add(a){a.id=uid();this.list().push(a);this.sel=a.id;this._focus=true;queueSave("protocols");this.render()},
+  add(a){a.id=uid();{const L=lsGet("bb.annLast."+a.k,null);if(L){if(L.sz)a.sz=L.sz;if(L.rot!=null&&a.k!=="kda")a.rot=L.rot}}this.list().push(a);this.sel=a.id;this._focus=true;queueSave("protocols");this.render()},
   pos(e){const w=$("#ann-w").querySelector("img").getBoundingClientRect();return {x:Math.min(1,Math.max(0,(e.clientX-w.left)/w.width)),y:Math.min(1,Math.max(0,(e.clientY-w.top)/w.height))}},
   gels(){const out=[];try{for(const x of expList())for(const g of gelsOf(x.id).filter(g=>!g.draft)){const L=(g.lanes||[]).filter(l=>l.type!=="empty");if(L.length)out.push({id:g.id,name:g.name||"Gel",names:L.map(l=>l.type==="ladder"?"M":(l.name||""))})}}catch(e){}return out},
   laneGel(){const {sc}=this.cur();const G=this.gels();if(!G.length)return null;if(sc.laneGel==="num")return null;let g=G.find(x=>x.id===sc.laneGel);
@@ -6907,7 +6913,9 @@ const Ann={sec:null,img:null,tool:"band",sel:null,lanePts:[],
         else if(a==="del"){const {im}=this.cur();im.ann=this.list().filter(x=>x.id!==this.sel);this.sel=null;queueSave("protocols");this.render()}
         else if(a==="clear"){if(!ax.classList.contains("armed")){ax.classList.add("armed");ax.textContent="Tap again";setTimeout(()=>{ax.classList.remove("armed");ax.textContent="Clear all"},3000);return}const {im}=this.cur();im.ann=[];queueSave("protocols");this.render()}
         else if(a==="save")this.download();
+        else if(a==="szall"){const A=this.list().find(x=>x.id===this.sel);if(A){let n=0;this.list().forEach(x=>{if(x.k===A.k){x.sz=A.sz;if(A.k!=="kda")x.rot=A.rot;n++}});queueSave("protocols");this.render();setStatus(`${n} labels updated`)}}
         return}
+      const rb=e.target.closest("[data-rot]");if(rb){const a=this.list().find(x=>x.id===this.sel);if(a){a.rot=+rb.dataset.rot;lsSet("bb.annLast."+a.k,{sz:a.sz,rot:a.rot});queueSave("protocols");this.render()}return}
       const kd=e.target.closest("[data-kd]");if(kd){const a=this.list().find(x=>x.id===this.sel);if(a){a.t=kd.dataset.kd;queueSave("protocols");this.sel=null;this.render()}return}
       if(e.target.closest("[data-an]"))return;
       if(!e.target.closest("#ann-w"))return;
@@ -6922,7 +6930,8 @@ const Ann={sec:null,img:null,tool:"band",sel:null,lanePts:[],
         const n=names.length,y=(a.y+b.y)/2;const {im}=this.cur();this.list();im.ann=im.ann.filter(x=>x.k!=="lane");im.laneSpan={a:a.x,b:b.x,y};
         names.forEach((t,i)=>im.ann.push({id:uid(),k:"lane",x:n>1?a.x+(b.x-a.x)*i/(n-1):a.x,y,t}));queueSave("protocols");this.render();setStatus(g?`Lane names from ${g.gel}`:"Lanes numbered. Tap one to rename it")}});
     el.addEventListener("change",e=>{if(e.target.id!=="ann-lg")return;const {sc}=this.cur();sc.laneGel=e.target.value;this.relabel();queueSave("protocols");this.render();const g=this.laneNames();setStatus(g?`Lane names from ${g.gel}`:"Lanes numbered")});
-    el.addEventListener("input",e=>{if(e.target.id!=="ann-t")return;const a=this.list().find(x=>x.id===this.sel);if(!a)return;a.t=e.target.value;const s=el.querySelector(`[data-an="${CSS.escape(a.id)}"]`);if(s)s.innerHTML=a.k==="kda"?esc(a.t)+" —":a.k==="lane"?`<i>${esc(a.t)}</i>`:"◀ "+esc(a.t);queueSave("protocols")});
+    el.addEventListener("input",e=>{if(e.target.id==="ann-sz"||e.target.id==="ann-rot"){const a=this.list().find(x=>x.id===this.sel);if(!a)return;const v=+e.target.value;if(e.target.id==="ann-sz"){a.sz=v;$("#ann-szv").textContent=Math.round(v*100)+"%"}else{a.rot=v;$("#ann-rotv").textContent=v+"°"}lsSet("bb.annLast."+a.k,{sz:a.sz,rot:a.rot});const sp=el.querySelector(`[data-an="${CSS.escape(a.id)}"]`);if(sp){sp.style.setProperty("--s",+a.sz||1);sp.style.setProperty("--r",annRot(a)+"deg")}queueSave("protocols");return}
+      if(e.target.id!=="ann-t")return;const a=this.list().find(x=>x.id===this.sel);if(!a)return;a.t=e.target.value;const s=el.querySelector(`[data-an="${CSS.escape(a.id)}"]`);if(s)s.innerHTML=a.k==="kda"?esc(a.t)+" —":a.k==="lane"?`<i>${esc(a.t)}</i>`:"◀ "+esc(a.t);queueSave("protocols")});
     el.addEventListener("keydown",e=>{if(e.target.id==="ann-t"&&e.key==="Enter"){e.preventDefault();this.sel=null;this.render()}if(e.key==="Escape"){if(this.sel){this.sel=null;this.render()}else this.close()}});
   },
   async download(){const {sc,im}=this.cur();const src=imgSrc(im);try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
