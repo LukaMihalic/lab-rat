@@ -3262,7 +3262,7 @@ function renderGel(){
     if(l.type==="empty")return "";
     if(l.type==="ladder")return `<tr class="lrow${l.loaded?" loaded":""}" data-i="${i}"><td>${l.loaded?"✓":i+1}</td><td class="n">${esc(l.name||"Ladder")}</td><td></td><td>${fmt(num(g.ladderUl))}</td><td></td><td></td><td><button class="rm" data-rm="${i}" aria-label="Remove from gel" title="Remove from gel">×</button></td></tr>`;
     const c=laneCalc(g,l);
-    return `<tr class="lrow${c.bad?" bad":""}${l.loaded?" loaded":""}" data-i="${i}"><td>${l.loaded?"✓":i+1}</td><td class="n">${esc(l.name||"?")}${c.warn?`<span class="wmsg">${esc(c.warn)}</span>`:""}</td><td>${fmt(num(l.conc),2)}</td>${c.premix?`<td>${fmt(c.s)}</td><td>${fmt(c.lb)}</td><td><b>${fmt(c.load)}</b></td>`:`<td>${fmt(c.s)}</td><td>${fmt(c.lb)}</td><td>${fmt(c.w)}</td>`}<td><button class="rm" data-rm="${i}" aria-label="Remove from gel" title="Remove from gel">×</button></td></tr>`}).join("")||`<tr><td colspan="7" class="muted" style="text-align:left;font-family:var(--sans)">No samples yet. Tap a well.</td></tr>`;
+    return `<tr class="lrow${c.bad?" bad":""}${l.loaded?" loaded":""}" data-i="${i}"><td>${l.loaded?"✓":i+1}</td><td class="n">${esc(l.name||"?")}${l.srcLab?` <small class="note" style="margin:0" title="Concentration from this measurement">· ${esc(l.srcLab)}</small>`:""}${c.warn?`<span class="wmsg">${esc(c.warn)}</span>`:""}</td><td>${fmt(num(l.conc),2)}</td>${c.premix?`<td>${fmt(c.s)}</td><td>${fmt(c.lb)}</td><td><b>${fmt(c.load)}</b></td>`:`<td>${fmt(c.s)}</td><td>${fmt(c.lb)}</td><td>${fmt(c.w)}</td>`}<td><button class="rm" data-rm="${i}" aria-label="Remove from gel" title="Remove from gel">×</button></td></tr>`}).join("")||`<tr><td colspan="7" class="muted" style="text-align:left;font-family:var(--sans)">No samples yet. Tap a well.</td></tr>`;
   const pmode=(g.mode||"premix")==="premix";
   $("#gel-cards").innerHTML=g.lanes.map((l,i)=>{if(l.type==="empty")return "";
     if(l.type==="ladder")return `<div class="lcard ladder${l.loaded?" loaded":""}" data-i="${i}"><span class="wn">${l.loaded?"✓":i+1}</span><div class="lm"><b>${esc(l.name||"Ladder")}</b><span class="ld">Marker</span></div><div class="lv"><b>${fmt(num(g.ladderUl))}</b><span>µL</span></div><button class="rm" data-rm="${i}" aria-label="Remove from gel">×</button></div>`;
@@ -4978,8 +4978,10 @@ function placeOnGels(list){
   const maxG=Math.max(0,...list.map(x=>x.gi));ensure(Math.max(1,maxG));
   const names=new Set(list.map(x=>x.name).filter(Boolean));
   // clear previous placements of these samples
-  gels.forEach(g=>g.lanes.forEach((l,i)=>{if(l.type==="sample"&&names.has(l.name))g.lanes[i]=blankLane()}));
-  const lane=x=>({type:"sample",name:x.name||"Sample",conc:x.conc.toFixed(2),ug:"",note:""});
+  // (only the ones measured the same way: the same samples measured with another method, e.g. BCA vs Lowry, stay where they are)
+  const srcOf=new Map(list.map(x=>[x.name,x]));
+  gels.forEach(g=>g.lanes.forEach((l,i)=>{if(l.type!=="sample"||!names.has(l.name))return;const x=srcOf.get(l.name);const same=l.src!=null?(l.src||"")===(x.src||""):Math.abs(num(l.conc)-x.conc)<0.005;if(same)g.lanes[i]=blankLane()}));
+  const lane=x=>Object.assign({type:"sample",name:x.name||"Sample",conc:x.conc.toFixed(2),ug:"",note:""},x.src!=null?{src:x.src,srcLab:x.srcLab||""}:{});
   const skipped=[];let placed=0;
   // exact placements first
   list.filter(x=>x.gi&&x.wi).forEach(x=>{const g=gels[x.gi-1];const i=x.wi-1;
@@ -5570,7 +5572,7 @@ async function exportModel(m,fmtKey,base){base=String(base||"samples").replace(/
     else await saveFile(base+".xlsx",toXlsx(m))}catch(e){setStatus(e.message||"Export failed",true)}}
 const r3=v=>Number.isFinite(v)?Number(v.toFixed(3)):"";
 $("#sm-export").addEventListener("click",()=>{flushProt();const st=smState(),gl=hasGelTool();const rows=visRows();if(!rows.length){setStatus("No samples to export",true);return}
-  const A0=st.src&&st.src!=="__none"?Store.data.assays[st.src]:null;const ap=A0&&Store.data.protocols[A0.protoId];const on=onGelNames();
+  const A0=st.src&&st.src!=="__none"?Store.data.assays[st.src]:null;const ap=A0&&Store.data.protocols[A0.protoId];const on=onGelNames(st.src);
   const head=["Sample","mg/mL",...(gl?["Gel","Well","On a gel"]:[]),"Included","Note"];
   const body=rows.map(r=>[r.name||"",r3(typeof r.conc==="number"?r.conc:num(r.conc)),...(gl?[r.gel?"Gel "+r.gel:"Auto",r.well||"",on.has(r.name)?"yes":""]:[]),r.on?"yes":"",r.flag||""]);
   const m={title:`${S.prot.name||"Experiment"} · Samples`,blocks:[{p:A0?`Concentrations from ${ap?ap.name+" · ":""}${A0.name||""}${A0.date?" ("+A0.date+")":""}`:"Entered by hand"},{p:"Exported "+new Date().toLocaleString("en-GB")},{table:{name:"Samples",head,rows:body}}]};
@@ -6610,8 +6612,8 @@ function smRows(){const st=smState();const rows=[];const A0=Store.data.assays[st
   if(A0){const A=clone(A0);shapeAssay(A);const R=assayCalc(A);R.smp.forEach((x,i)=>{if(!(x.name||x.v.length))return;const k="a"+i,pk=st.picks[k]||{};rows.push({k,name:x.name||`Sample ${i+1}`,conc:x.conc,flag:x.flag,on:pk.on!==false,gel:pk.gel||"",well:pk.well||"",src:true})})}
   st.manual.forEach((m,j)=>rows.push({k:"m"+j,name:m.name,conc:num(m.conc),on:m.on!==false,gel:m.gel||"",well:m.well||"",manual:true,j}));
   return rows}
-function onGelNames(){const n=new Set();(S.exp?gelsOf(S.exp.id):[]).map(g=>g.id===(S.gel&&S.gel.id)?S.gel:g).forEach(g=>g.lanes.forEach(l=>{if(l.type==="sample"&&l.name)n.add(l.name)}));return n}
-function visRows(){const st=smState();const rows=smRows().filter(r=>!(r.src&&(st.picks[r.k]||{}).removed));if(!st.hideSent)return rows;const on=onGelNames();return rows.filter(r=>!(r.name&&on.has(r.name)))}
+function onGelNames(src){const n=new Set();(S.exp?gelsOf(S.exp.id):[]).map(g=>g.id===(S.gel&&S.gel.id)?S.gel:g).forEach(g=>g.lanes.forEach(l=>{if(l.type==="sample"&&l.name&&(src===undefined||!l.src||l.src===src))n.add(l.name)}));return n}
+function visRows(){const st=smState();const rows=smRows().filter(r=>!(r.src&&(st.picks[r.k]||{}).removed));if(!st.hideSent)return rows;const on=onGelNames(st.src);return rows.filter(r=>!(r.name&&on.has(r.name)))}
 function renderSamples(){
   if(!S.prot||(S.prot.method!=="wb"&&!(S.prot.smp&&S.prot.smp.src)))return;const st=smState();const gl=hasGelTool();const L=srcAssays();$("#sm-hide").checked=!!st.hideSent;
   {const me=S.prot,fd=pf(me)||"",pr=pj(me)||"";const opt=a=>{const p=Store.data.protocols[a.protoId];return `<option value="${esc(a.id)}">${p&&expFailed(p)?"✗ didn't work · ":""}${esc(p?nameParts(p).base:"?")} · ${esc(protLab(a))}${a.date?" · "+esc(a.date):""}${p&&smNear(a)===1&&pf(p)?" · "+esc(showPath(pf(p))):""}</option>`};
@@ -6650,7 +6652,7 @@ $("#sm-none").addEventListener("click",()=>{visRows().forEach(r=>smSet(r.k,"on",
 $("#sm-copy").addEventListener("click",async()=>{const rows=visRows().filter(r=>r.on);const t=["Sample\tmg/mL",...rows.map(r=>`${r.name}\t${Number.isFinite(r.conc)?fmtC(r.conc):""}`)].join("\n");
   try{await navigator.clipboard.writeText(t);setStatus(`Copied ${rows.length} sample${rows.length===1?"":"s"}`)}catch(e){setStatus("Copy didn't work in this browser")}});
 $("#sm-send").addEventListener("click",()=>{flushProt();const list=visRows().filter(r=>r.on&&Number.isFinite(r.conc)&&r.conc>0).map(r=>({name:r.name,conc:r.conc,gi:parseInt(r.gel)||0,wi:parseInt(r.well)||0}));
-  if(!list.length){setStatus("Tick at least one sample with a concentration",true);return}placeOnGels(list)});
+  if(!list.length){setStatus("Tick at least one sample with a concentration",true);return}const st=smState();const src=st.src&&st.src!=="__none"?st.src:"";const A0=src&&Store.data.assays[src];list.forEach(x=>{x.src=src;x.srcLab=A0?protLab(A0):""});placeOnGels(list)});
 
 $("#sm-hide").addEventListener("change",e=>{smState().hideSent=e.target.checked;queueSave("protocols");renderSamples()});
 $("#sm-hidden").addEventListener("click",e=>{if(e.target.id==="sm-showall"){smState().hideSent=false;queueSave("protocols");renderSamples()}else if(e.target.id==="sm-restore"){const st=smState();Object.keys(st.picks).forEach(k=>{if(st.picks[k]&&st.picks[k].removed){st.picks[k]=Object.assign({},st.picks[k]);delete st.picks[k].removed}});queueSave("protocols");renderSamples()}});
